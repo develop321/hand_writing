@@ -1,0 +1,21 @@
+# 运行时生成目录（流水线工作区）
+chart/
+photos/
+
+# 用户生成字体（模拟/测试产物不进库）
+fonts/我的手写体.ttf
+fonts/字体渲染测试.png
+
+# Python
+__pycache__/
+*.pyc
+
+# 调试临时文件
+detectlines_debug.js
+*.log
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
+uploads/
