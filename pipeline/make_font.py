@@ -5,10 +5,10 @@ make_font.py — 写字照片 → TTF 字体 → 自动内嵌进 handwrite.html
 
 流程: 去斜 → 找格 → 抠字形 → 描轮廓 → fontTools 生成 TTF → fonts/
 
-用法 (用 py312 环境的 python):
-  /Users/sanpao/miniconda3/envs/py312/bin/python make_font.py
-  /Users/sanpao/miniconda3/envs/py312/bin/python make_font.py --label 我的笔迹
-  /Users/sanpao/miniconda3/envs/py312/bin/python make_font.py --ink-thr 150
+用法:
+  python make_font.py
+  python make_font.py --label 我的笔迹
+  python make_font.py --ink-thr 150
 """
 import argparse
 import glob

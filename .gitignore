@@ -2,9 +2,10 @@
 chart/
 photos/
 
-# 用户生成字体（模拟/测试产物不进库）
+# 用户生成字体（模拟/测试产物不进库; 用户笔迹与实名文件名属隐私, 整个 user 目录不入库）
 fonts/我的手写体.ttf
 fonts/字体渲染测试.png
+fonts/user/
 
 # Python
 __pycache__/

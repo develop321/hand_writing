@@ -81,7 +81,7 @@ def main():
         json.dump(meta, f, ensure_ascii=False)
     print(f"✓ 共 {len(pages)} 页 {gidx} 字 → {args.out_dir}")
     print("  打印后用黑色水笔描写, 然后拍照(正面、光线均匀), 丢进 photos/ 文件夹,")
-    print("  再运行:  /Users/sanpao/miniconda3/envs/py312/bin/python make_font.py")
+    print("  再运行:  python make_font.py")
 
 
 if __name__ == "__main__":

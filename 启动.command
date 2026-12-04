@@ -8,13 +8,12 @@ cd "$(dirname "$0")"
 echo "== 手写作文誊写器 启动 =="
 
 # 1) 必要检测: Python（主页流程的唯一硬性要求）
-PY="/Users/sanpao/miniconda3/envs/py312/bin/python3.12"
-if [ ! -x "$PY" ]; then
-  PY=""
-  for c in python3.12 /usr/local/bin/python3.12 /opt/homebrew/bin/python3.12 python3; do
-    if command -v "$c" >/dev/null 2>&1; then PY="$(command -v "$c")"; break; fi
-  done
-fi
+PY=""
+for c in "$HOME/miniconda3/envs/py312/bin/python3" python3.12 \
+         /usr/local/bin/python3.12 /opt/homebrew/bin/python3.12 python3; do
+  if [ -x "$c" ]; then PY="$c"; break; fi
+  if command -v "$c" >/dev/null 2>&1; then PY="$(command -v "$c")"; break; fi
+done
 [ -z "$PY" ] && { echo "✗ 未找到 Python 3，请先安装 Python 3 再运行"; exit 1; }
 echo "✓ Python: $PY ($("$PY" --version 2>&1))"
 
