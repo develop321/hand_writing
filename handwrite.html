@@ -12,7 +12,7 @@
          display: flex; height: 100vh; overflow: hidden; }
   .panel { width: 440px; min-width: 440px; background: rgba(253,253,251,.97);
            border-right: 1px solid var(--line); box-shadow: 4px 0 24px rgba(60,60,50,.08);
-           overflow-y: auto; padding: 22px 20px 30px; }
+           overflow-y: auto; scrollbar-gutter: stable; padding: 22px 20px 30px; }   /* 滚动条槽位常驻: 展开/折叠时不因滚动条出现而缩放 */
   .panel h1 { font-size: 17px; margin-bottom: 4px; letter-spacing: .5px; }
   .panel .sub { font-size: 11.5px; color: #9a978e; margin-bottom: 6px; }
   .sec { margin-bottom: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -58,10 +58,14 @@
   .row3 { display: flex; gap: 8px; align-items: flex-end; } .row3 > * { flex: 1; }
   .stage { flex: 1; overflow-y: auto; padding: 26px 20px; text-align: center; }
   .page-wrap { margin: 0 auto 30px; display: inline-block; position: relative; }
-  .page-wrap img, .page-wrap canvas { box-shadow: 0 6px 24px rgba(50,45,30,.22);
+  .page-wrap img, .page-wrap canvas { outline: 1px solid #d9d6cc;   /* 不用投影: 部分合成器会把阴影层渲染成黑框 */
            background: #fff; max-width: 720px; width: 100%; display: block; }
-  .page-wrap canvas.ov { position: absolute; left: 0; top: 0; width: 100%;
-           height: 100%; background: transparent; box-shadow: none; cursor: crosshair; }
+  .page-wrap .ov-wrap { position: relative; display: block; }
+  /* 页面 = <img> 显示稿图 + 绝对定位的 .ov 交互层(内含 SVG 矢量标尺); 不用 canvas, 不会出黑底 */
+  .page-wrap img.page-img { outline: 1px solid #d9d6cc; background: #fff; max-width: 720px; width: 100%; display: block; }
+  .page-wrap .ov-wrap { position: relative; display: block; }
+  .page-wrap .ov { position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+           background: transparent; cursor: crosshair; touch-action: none; }
   .page-bar { font-size: 12px; color: #8a877d; margin-bottom: 7px; }
   .page-bar a { color: var(--green); cursor: pointer; margin-left: 10px; }
   .page-bar a:hover { text-decoration: underline; }
@@ -151,13 +155,53 @@
            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fitem .fsample { flex: 1; font-size: 15px; color: #222; white-space: nowrap;
            overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---- 三列布局: 左(笔迹/稿纸/参数) | 舞台 | 右(正文/输出) ---- */
+  body { height: 100vh; overflow: hidden; }
+  .panel.left { width: 400px; min-width: 400px; }
+  .panel.right { width: 360px; min-width: 360px; border-right: none; border-left: 1px solid var(--line);
+                 box-shadow: -4px 0 24px rgba(60,60,50,.08); }
+  .stage { min-width: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 18px 22px; background: linear-gradient(160deg, #f1f2ec, #e9e7df); }
+  .panel::-webkit-scrollbar, .stage::-webkit-scrollbar { width: 8px; }
+  .panel::-webkit-scrollbar-thumb, .stage::-webkit-scrollbar-thumb { background: #cfcbbf; border-radius: 6px; }
+  .panel::-webkit-scrollbar-track, .stage::-webkit-scrollbar-track { background: transparent; }
+  .stage .page-wrap { max-width: 100%; }
+  .brand h1 { font-size: 18px; letter-spacing: .3px; }
+  .brand .sub { margin-bottom: 2px; }
+  .sec { margin-bottom: 16px; padding-top: 14px; }
+  .sec h2 { margin-bottom: 8px; }
+  .sec-head.clickable { cursor: pointer; user-select: none; border-radius: 8px; padding: 4px 6px; margin: -4px -6px 8px; }
+  .sec-head.clickable:hover { background: #f1f3ee; }
+  .sec-head.clickable h2 { margin-bottom: 0; }
+  .sec-arrow { display: inline-block; margin-left: 6px; color: #9a978e; transition: transform .15s; font-size: 11px; }
+  .sec.collapsible.open .sec-arrow { transform: rotate(90deg); }
+  .sec-sub { margin-left: auto; font-size: 10.5px; color: #a09d93; font-weight: 400; }
+  .sec.collapsible .sec-body { display: none; }
+  .sec.collapsible.open .sec-body { display: block; }
+  #slotFile input { width: 100%; }
+  .ruler-row { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 10px 0 6px;
+               font-size: 12px; color: #5c594f; }
+  .ruler-row label { margin: 0; display: inline-flex; align-items: center; gap: 6px; }
+  .ruler-row select { width: auto; padding: 4px 8px; font-size: 12px; }
+  .readout { font-family: Menlo, Consolas, monospace; font-size: 11px; color: #3e7d61;
+             background: #eef4ef; border-radius: 7px; padding: 6px 8px; margin-top: 8px; line-height: 1.5;
+             word-break: break-all; }
+  .panel.right textarea { height: 46vh; min-height: 220px; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row button { flex: 1; margin-top: 0; }
+  #status { background: #f6f5ef; border: 1px solid #e4e1d8; border-radius: 8px; padding: 8px 10px;
+            margin-top: 12px; min-height: 42px; font-size: 12px; white-space: pre-line; line-height: 1.6; }
+  .fdel { margin-left: 6px; padding: 0 6px; color: #b0ada3; border-radius: 6px; font-size: 11px; flex-shrink: 0; }
+  .fdel:hover { color: #c0392b; background: #fdecea; }
 </style>
 </head>
 <body>
 
-<div class="panel">
-  <h1>✍️ 提笔忘字器</h1>
-  <div class="sub">把电子文本按选定笔迹"誊写"到稿纸上</div>
+<div class="panel left">
+  <div class="brand">
+    <h1>✍️ 提笔忘字器</h1>
+    <div class="sub">把电子文本按选定笔迹"誊写"到稿纸上</div>
+  </div>
   <div class="banner" id="backendBanner"></div>
 
   <div class="sec">
@@ -173,8 +217,51 @@
   </div>
 
   <div class="sec">
-    <h2>② 参数</h2>
+    <h2>② 稿纸</h2>
+    <!-- 两种模式同一套栅格: R1 稿纸来源 | R2 文件/提示 | R3 纸型·列数·行距 / 行数 / 行内字数 | R4 线色·识别 / 格宽 -->
+    <label>稿纸来源<span class="tip" data-tip="方格/横线=按参数生成标准稿纸；上传=用你自己的稿纸图片/PDF，浏览器内自动识别并生成落笔标尺，拖框拟合。">ⓘ</span></label>
+    <div class="row2">
+      <select id="paperKind">
+        <option value="grid" selected>方格作文纸（生成）</option>
+        <option value="lined">横线稿纸（生成）</option>
+        <option value="upload">上传稿纸图片/PDF</option>
+      </select>
+      <div id="slotFile" style="display:none"><input type="file" id="paperFile" accept="image/*,.pdf" style="font-size:12px;"></div>
+    </div>
+    <!-- R3: 上传=纸型|行数|行内字数  方格生成=行数|列数  横线生成=行数|文字数 -->
+    <div class="row3" style="margin-top:6px;">
+      <div id="slotKind" style="display:none"><label>纸型<span class="tip" data-tip="自动识别：图中检测到竖线 → 方格；只有横线 → 横线。识别错了在这里改。">ⓘ</span></label>
+        <select id="d_kind"><option value="grid">方格</option><option value="lined" selected>横线</option></select></div>
+      <div><label>行数<span class="tip" data-tip="框内书写行数 / 一页行数。顶边固定，行数增减按锁定行距伸缩底边。">ⓘ</span></label><input type="text" id="rows" value="20"></div>
+      <div id="slotCols" style="display:none"><label>列数<span class="tip" data-tip="一页方格纸横向格子数。A4 常见作文格为 20~25 列。">ⓘ</span></label><input type="text" id="cols" value="20"></div>
+      <div id="slotCpr" style="display:none"><label><span id="cprLabel">行内字数</span><span class="tip" data-tip="每行写几个字，在行宽内均分。方格=列数。">ⓘ</span></label><input type="text" id="d_cpr" placeholder="-"></div>
+    </div>
+    <!-- R4: 方格生成=线色|格宽  横线生成=线色|行距  上传=重新识别 -->
+    <div class="row2" style="margin-top:6px;">
+      <div id="slotColor" style="display:none"><label>线色</label>
+        <select id="lineColor"><option value="green" selected>绿</option><option value="red">红</option><option value="blue">蓝</option></select></div>
+      <div id="slotCell" style="display:none"><label>格宽 mm<span class="tip" data-tip="方格纸=格子边宽。单位毫米。">ⓘ</span></label><input type="text" id="cellMM" value="8.5"></div>
+      <div id="slotPitch" style="display:none"><label>行距 mm<span class="tip" data-tip="横线稿纸的行间距（毫米）。按行距铺满整页，行数随之自动得出。">ⓘ</span></label><input type="text" id="pitchMM" value="9"></div>
+      <div id="slotDetect" style="display:none"><button type="button" class="gray" id="detectBtn" style="width:100%;margin-top:0;">重新识别</button></div>
+    </div>
+    <div class="ruler-row">
+      <label><input type="checkbox" id="rulerToggle" checked> 显示落笔标尺
+        <select id="rulerColor">
+          <option value="red" selected>红</option><option value="blue">蓝</option>
+          <option value="green">绿</option><option value="orange">橙</option><option value="black">黑</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="textPrev" checked> 预览文字落点</label>
+    </div>
+    <div id="boxReadout" class="readout"></div>
+  </div>
 
+  <div class="sec collapsible" id="paramSec">
+    <div class="sec-head clickable" id="paramHead">
+      <h2>③ 参数<span class="sec-arrow">▸</span></h2>
+      <span class="sec-sub">笔迹外观 · 单字随机 · 潦草度 · 生成控制</span>
+    </div>
+    <div class="sec-body">
     <div class="grp">笔迹外观 · 像用什么笔、什么墨</div>
     <label>墨水<span class="tip" data-tip="蓝黑≈钢笔蓝黑墨水；铅笔灰≈HB铅笔质感（配合较高字距随机更像铅笔字）；红/绿=彩色批改笔；棕褐=复古钢笔色。">ⓘ</span></label>
     <select id="ink">
@@ -229,77 +316,54 @@
     </div>
   </div>
 
-  <div class="sec">
-    <h2>③ 稿纸</h2>
-    <label>稿纸来源<span class="tip" data-tip="方格=标准作文格；横线=信纸式；上传=用你自己的稿纸照片/扫描件/PDF（后端自动识别纸型行列格宽，右侧显示预览与红色落笔标尺）。">ⓘ</span></label>
-    <select id="paperKind">
-      <option value="grid" selected>方格作文纸（生成）</option>
-      <option value="lined">横线稿纸（生成）</option>
-      <option value="upload">上传稿纸图片/PDF</option>
-    </select>
-    <div id="genOpts">
-      <div class="row3">
-        <div id="colsCell"><label>列数<span class="tip" data-tip="一页方格纸横向格子数。A4 常见作文格为 20~25 列。横线纸无列概念。">ⓘ</span></label><input type="text" id="cols" value="20"></div>
-        <div><label>行数<span class="tip" data-tip="一页方格纸纵向格子行数。首行用于写标题。">ⓘ</span></label><input type="text" id="rows" value="20"></div>
-        <div id="cellMMCell"><label>格宽 mm<span class="tip" data-tip="方格纸=格子边宽。单位毫米。横线纸无格宽概念。">ⓘ</span></label><input type="text" id="cellMM" value="8.5"></div>
-      </div>
-      <div class="row2">
-        <div><label>线色</label>
-          <select id="lineColor">
-            <option value="green" selected>绿</option>
-            <option value="red">红</option>
-            <option value="blue">蓝</option>
-          </select>
-        </div>
-        <div id="pitchMMCell"><label>行距 mm（横线）<span class="tip" data-tip="横线稿纸的行间距（毫米）。行数留空时以此铺满整页。">ⓘ</span></label>
-          <input type="text" id="pitchMM" value="9"></div>
-      </div>
     </div>
-    <div id="upOpts" style="display:none">
-      <input type="file" id="paperFile" accept="image/*,.pdf" style="font-size:12px;">
-      <input type="hidden" id="paperWmm" value="210">
-      <label class="hint">图片/PDF（第 1 页），白纸等无格纸也支持。上传自动生成标尺框：<b>框内拖动=整体移动</b>，<b>拖角/边=改变范围</b>；行数与行内字数决定格子密度，其余自动算出。</label>
-      <div class="row3" style="margin-top:8px;">
-        <div><label>纸型<span class="tip" data-tip="自动识别：图中检测到竖线 → 方格；只有横线 → 横线（白纸默认按横线）。识别错了在这里改。">ⓘ</span></label>
-          <select id="d_kind"><option value="grid">方格</option><option value="lined" selected>横线</option></select></div>
-        <div><label>行数<span class="tip" data-tip="一页的可写行数。减少/增加行数时只在检测到的真实线上增删，不会漂移。">ⓘ</span></label><input type="text" id="d_rows" placeholder="-"></div>
-        <div><label>行内字数<span class="tip" data-tip="每行写几个字。改这里，右侧网格标尺实时重排：方格=列数；横线=字距（横线宽÷行内字数）。">ⓘ</span></label><input type="text" id="d_cpr" placeholder="-"></div>
-      </div>
-      <div id="dAdv" style="display:none">
-        <input type="text" id="d_cols" placeholder="-">
-        <input type="text" id="d_pitchH" placeholder="-">
-        <input type="text" id="d_pitchV" placeholder="-">
-        <input type="text" id="d_left" placeholder="-">
-        <input type="text" id="d_top" placeholder="-">
-      </div>
-      <button type="button" class="gray" id="detectBtn" style="width:100%;">重新识别</button>
-      <div id="rulerRow">
-        <label style="margin-top:10px;"><input type="checkbox" id="rulerToggle" checked> 显示落笔标尺（红色）</label>
-      </div>
-    </div>
-  </div>
-
-  <div class="sec">
-    <h2>④ 正文</h2>
-    <textarea id="text"></textarea>
-    <label class="hint">首行较短时自动识别为标题（写在第一行居中）。段首自动缩进两格，行首标点自动悬挂到上行末。清空正文 = 仅预览稿纸与落笔标尺。</label>
-  </div>
-
-  <div class="sec">
-    <h2>⑤ 输出</h2>
-    <button id="goBtn">生成誊写</button>
-    <button class="gray" id="pdfBtn" disabled>下载 PDF</button>
-    <div id="status"></div>
-    <div class="hint" id="buildStamp" style="margin-top:6px;opacity:.7;"></div>
   </div>
 </div>
 
 <div class="stage" id="stage">
-  <div style="color:#aaa; margin-top:40px;">填好左侧参数，点「生成誊写」</div>
+  <div style="color:#aaa; margin-top:40px;">左侧选择笔迹与稿纸，右侧填写正文，点「生成誊写」</div>
+</div>
+
+<div class="panel right">
+  <div class="sec">
+    <h2>④ 正文</h2>
+    <textarea id="text"></textarea>
+    <label class="hint">首行较短自动识别为标题（居中）；段首缩进两格；行首标点悬挂到上行末。</label>
+  </div>
+  <div class="sec">
+    <h2>⑤ 输出</h2>
+    <div class="btn-row">
+      <button id="goBtn">生成誊写</button>
+      <button class="gray" id="pdfBtn" disabled>下载 PDF</button>
+    </div>
+    <div id="status"></div>
+    <div class="hint" id="buildStamp"></div>
+  </div>
 </div>
 
 <div id="loading"><div class="spin"></div><div id="loadingTxt">正在渲染…</div></div>
 <div id="tipbox"></div>
+
+<div class="modal-mask" id="dlModal">
+  <div class="modal" style="width:340px;">
+    <div class="modal-head">
+      <span class="modal-title" id="dlTitle">下载</span>
+      <span class="modal-close" id="dlClose">✕</span>
+    </div>
+    <label>纸张角度（模拟拍照）<span class="tip" data-tip="整页按角度旋转并外扩画幅，像手机随手拍的照片。0°=垂直不旋转。预览不受影响。">ⓘ</span></label>
+    <select id="dlRot">
+      <option value="0" selected>0°（垂直）</option>
+      <option value="1">1°</option><option value="-1">-1°</option>
+      <option value="2">2°</option><option value="-2">-2°</option>
+      <option value="3">3°</option><option value="-3">-3°</option>
+      <option value="5">5°</option>
+    </select>
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="gray" id="dlCancel" style="flex:1;margin:0;">取消</button>
+      <button id="dlOk" style="flex:1;margin:0;">下载</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal-mask" id="fontModal">
   <div class="modal">
@@ -334,7 +398,7 @@
 
 <script>
 "use strict";
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id === "d_rows" ? "rows" : id);   // 行数全模式共用一个输入框
 const NO_LINE_START = new Set("，。、；：？！）】》”’…—％%°℃,.%;:?!)]}>".split(""));
 
 // ---------- 全局 tip 提示框 ----------
@@ -404,6 +468,7 @@ function refreshFontTree(){
       g.querySelector(".ftree-arrow").textContent = open ? "▾" : "▸"; };
     panel.appendChild(g); panel.appendChild(wrap);
     const sorted = [...list].sort((a,b)=>(cjkish(b.label)-cjkish(a.label)) || a.label.localeCompare(b.label,"zh"));
+    const deletable = title === "用户";          // 用户字体(fonts/user/)可删; 系统/随包字体只读
     for (const f of sorted){
       const item = document.createElement("div");
       item.className = "fitem" + (currentFont && currentFont.label === f.label ? " sel" : "");
@@ -416,6 +481,22 @@ function refreshFontTree(){
       } else if (f.family){ sample.style.fontFamily = `"${f.family}"`; }
       item.appendChild(name); item.appendChild(sample);
       item.onclick = () => { setCurrentFont(f); $("fpPanel").classList.remove("open"); };
+      if (deletable){
+        const del = document.createElement("span"); del.className = "fdel"; del.textContent = "✕";
+        del.title = "删除该用户字体";
+        del.onclick = async (ev) => {
+          ev.stopPropagation();
+          if (!confirm(`删除用户字体「${f.label}」？(fonts/user/${f.file.split("/").pop()})`)) return;
+          try {
+            const r = await fetch("/api/delete_font", {method: "POST",
+              headers: {"Content-Type": "application/json"}, body: JSON.stringify({file: f.file})});
+            const j = await r.json();
+            if (!j.ok) throw new Error(j.error || "删除失败");
+            await loadFonts(true);
+          } catch(err){ alert("删除失败: " + err.message); }
+        };
+        item.appendChild(del);
+      }
       wrap.appendChild(item);
     }
   };
@@ -452,7 +533,7 @@ $("fontModal").addEventListener("click", e => {
   if (e.target === e.currentTarget) $("fontModal").classList.remove("open");
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") $("fontModal").classList.remove("open");
+  if (e.key === "Escape"){ $("fontModal").classList.remove("open"); closeDl(); }
 });
 function setFontMode(m){
   $("tabImport").classList.toggle("active", m === "import");
@@ -542,61 +623,8 @@ $("makeFontBtn").addEventListener("click", async () => {
   $("sizeScale").addEventListener("input", upd); upd();
 }
 
-// ---------- 稿纸预览 / 落笔标尺 ----------
-let paperFile = null;       // 上传的原文件
-let uploadedPath = "";      // 服务端已保存的稿纸图（预览/渲染共用）
+// ---------- 舞台状态 ----------
 let stageMode = "preview";  // preview | result
-let lastLayout = null;
-let _pvTimer = 0;
-function previewSoon(){ clearTimeout(_pvTimer); _pvTimer = setTimeout(refreshPreview, 400); }
-
-function paperParams(){
-  const cpr = charsPerRow();
-  const p = { kind: $("paperKind").value,
-           cols: +$("cols").value || 20, rows: +$("rows").value || 20,
-           cellMM: +$("cellMM").value || 8.5, pitchMM: +$("pitchMM").value || 9,
-           lineColor: $("lineColor").value,
-           d_kind: $("d_kind").value,
-           d_cpr: cpr,
-           d_rows: +$("d_rows").value || 0,
-           d_cols: cpr,
-           d_pitchV: +$("d_pitchV").value || 0, d_pitchH: +$("d_pitchH").value || 0,
-           d_left: +$("d_left").value || 0, d_top: +$("d_top").value || 0,
-           paper_w_mm: +$("paperWmm").value || 210,
-           upload_path: uploadedPath };
-  if (p.kind === "upload" && uploadedPath && upBox){
-    const L = uploadLayoutFromFields();
-    p.d_row_ys = L.rowYs;
-    if (L.colXs) p.d_col_xs = L.colXs;
-    p.d_left = L.left; p.d_top = L.top;
-  }
-  return p;
-}
-
-async function renderCall(previewOnly){
-  const fd = new FormData();
-  fd.append("preview", previewOnly ? "1" : "0");
-  fd.append("params", JSON.stringify({
-    text: previewOnly ? "" : $("text").value,
-    font_path: currentFont ? currentFont.path : "",
-    ink: $("ink").value, seed: $("seed").value.trim() || "42",
-    dpi: +$("dpi").value,
-    weight: +$("weight").value, sizeScale: +$("sizeScale").value,
-    sizeVar: +$("sizeVar").value,
-    rotVar: +$("rotVar").value, driftVar: +$("driftVar").value,
-    spaceVar: +$("spaceVar").value, alphaMin: +$("alphaMin").value,
-    corrRate: +$("corrRate").value, messy: +$("messy").value,
-    paper: paperParams(),
-  }));
-  if (!previewOnly && paperParams().kind === "upload" && uploadedPath)
-    fd.append("paper_path", uploadedPath);
-  const r = await fetch("/api/render", {method: "POST", body: fd});
-  const j = await r.json();
-  if (j.error && !j.pages) throw new Error(j.error);
-  if (!j.pages) throw new Error("渲染失败");
-  return j;
-}
-
 function boxHandles(box){
   const mx = Math.round((box.x0 + box.x1) / 2), my = Math.round((box.y0 + box.y1) / 2);
   return [{id: "nw", x: box.x0, y: box.y0}, {id: "n", x: mx, y: box.y0},
@@ -605,235 +633,787 @@ function boxHandles(box){
           {id: "sw", x: box.x0, y: box.y1}, {id: "w", x: box.x0, y: my}];
 }
 
-function drawRuler(canvas, layout, scale){
-  // 红色落笔标尺: 覆盖在预览图上, 数据来自后端 layout
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "rgba(255,60,60,.75)"; ctx.lineWidth = 1.2;
-  const S = v => v * scale;
-  const rowYs = layout.rowYs || [];
-  if (layout.kind === "lined"){
-    for (const y of rowYs){ const yy = S(y);
-      ctx.beginPath(); ctx.moveTo(S(layout.x0 || 0), yy); ctx.lineTo(S(layout.x1 || canvas.width), yy); ctx.stroke(); }
-    if (layout.cpr){                            // 每行字数 → 纵向字位参考线
-      const x0 = layout.x0 || 0, x1 = layout.x1 || canvas.width;
-      ctx.strokeStyle = "rgba(255,60,60,.35)";
-      const yT = S(rowYs[0] || 0), yB = S(rowYs[rowYs.length - 1] || canvas.height);
-      for (let i = 1; i < layout.cpr; i++){
-        const xx = S(x0 + (x1 - x0) * i / layout.cpr);
-        ctx.beginPath(); ctx.moveTo(xx, yT); ctx.lineTo(xx, yB); ctx.stroke();
+// ---------- 稿纸识别引擎（纯前端, 识别只做起点, 拟合以用户拖框为准） ----------
+function _medianA(arr){
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  return s[s.length >> 1];
+}
+function _meanA(arr){ return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0; }
+function _stdA(arr, mean){
+  return arr.length ? Math.sqrt(_meanA(arr.map(v => (v - mean) * (v - mean)))) : 0;
+}
+function _smooth3(a){
+  let prev = a[0];
+  for (let i = 1; i < a.length - 1; i++){
+    const cur = a[i];
+    a[i] = (prev + cur + a[i + 1]) / 3;
+    prev = cur;
+  }
+}
+// 黑边照片裁边: 亮占比形态学闭运算(细格线行不切段) → 最宽亮段
+function _runsBright(frac, closeK){
+  const n = frac.length;
+  const a = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    let m = 0;
+    for (let k = -closeK; k <= closeK; k++){
+      const j = Math.min(n - 1, Math.max(0, i + k));
+      if (frac[j] > m) m = frac[j];
+    }
+    a[i] = m;
+  }
+  let bs = 0, be = 0, cs = -1;
+  for (let i = 0; i < n; i++){
+    if (a[i] >= 0.5){ if (cs < 0) cs = i; }
+    else if (cs >= 0){ if (i - cs > be - bs){ bs = cs; be = i; } cs = -1; }
+  }
+  if (cs >= 0 && n - cs > be - bs){ bs = cs; be = n; }
+  return be - bs < n * 0.3 ? [0, n] : [bs, be];
+}
+// 连续超阈段 → 按暗度加权中心, 附段内峰值强度
+function _profileLines(dark, lo, hi, T){
+  const lines = [];
+  let s = -1, wsum = 0, wsumy = 0, peak = 0;
+  for (let i = lo; i < hi; i++){
+    const d = dark[i];
+    if (d > T){
+      if (s < 0){ s = i; wsum = 0; wsumy = 0; peak = 0; }
+      wsum += d; wsumy += d * i;
+      if (d > peak) peak = d;
+    } else if (s >= 0){
+      lines.push({y: wsumy / wsum, s: peak});
+      s = -1;
+    }
+  }
+  if (s >= 0) lines.push({y: wsumy / wsum, s: peak});
+  return lines;
+}
+function _mergeClose(lines, ratio){
+  if (lines.length < 2) return lines;
+  const ivs = [];
+  for (let i = 1; i < lines.length; i++) ivs.push(lines[i].y - lines[i - 1].y);
+  const med = _medianA(ivs) || 1;
+  const out = [lines[0]];
+  for (let i = 1; i < lines.length; i++){
+    if (lines[i].y - out[out.length - 1].y < med * ratio){
+      if (lines[i].s > out[out.length - 1].s) out[out.length - 1] = lines[i];
+    } else out.push(lines[i]);
+  }
+  return out;
+}
+// 大间隔里的浅线补齐: 间隔≈k×中位且各中点确有墨 → 均分插入; 真空白(段缝)不补
+function _fillFaint(lines, dark, Tfill){
+  if (lines.length < 2) return lines;
+  const ivs = [];
+  for (let i = 1; i < lines.length; i++) ivs.push(lines[i].y - lines[i - 1].y);
+  const med = _medianA(ivs);
+  if (med < 6) return lines;
+  const out = [lines[0]];
+  for (let i = 1; i < lines.length; i++){
+    const gap = lines[i].y - out[out.length - 1].y;
+    const k = Math.round(gap / med);
+    if (k >= 2 && Math.abs(gap - k * med) < med * 0.3){
+      const y0 = out[out.length - 1].y;
+      const mids = [];
+      let ok = true;
+      for (let j = 1; j < k; j++){
+        const ym = Math.round(y0 + (gap * j) / k);
+        if (dark[ym] < Tfill){ ok = false; break; }
+        mids.push({y: ym, s: dark[ym]});
+      }
+      if (ok) out.push(...mids);
+    }
+    out.push(lines[i]);
+  }
+  return out;
+}
+
+// 底层像素扫描(纸型无关的通用工具): 灰度/背景/页面亮段
+// 页面亮段定位(裁边/识别共用): 亮阈值自适应降档(曝光偏暗的纸面达不到 bg-45),
+// 闭运算后向内收紧到真实纸面(阈值=0.75×亮占比峰值, 纸只占画布一部分时也能停住)
+function _pageCrop(gray, w, h, bg, closeK){
+  let rr = [0, h], rc = [0, w];
+  for (const off of [45, 85, 115]){
+    const bt = bg - off;
+    const fracR = new Float32Array(h), fracC = new Float32Array(w);
+    for (let y = 0; y < h; y++){
+      let t = 0;
+      for (let x = 0; x < w; x++) if (gray[y * w + x] >= bt) t++;
+      fracR[y] = t / w;
+    }
+    for (let x = 0; x < w; x++){
+      let t = 0;
+      for (let y = 0; y < h; y++) if (gray[y * w + x] >= bt) t++;
+      fracC[x] = t / h;
+    }
+    const tighten = (run, frac) => {
+      let peak = 0;
+      for (let i = run[0]; i < run[1]; i++) if (frac[i] > peak) peak = frac[i];
+      const thr = peak * 0.75;
+      let s = run[0], e = run[1];
+      while (s < e - 1 && frac[s] < thr) s++;
+      while (e > s + 1 && frac[e - 1] < thr) e--;
+      return [s, e];
+    };
+    rr = tighten(_runsBright(fracR, closeK), fracR);
+    rc = tighten(_runsBright(fracC, closeK), fracC);
+    if ((rr[1] - rr[0]) >= h * 0.4 && (rc[1] - rc[0]) >= w * 0.4) break;
+  }
+  return {ry0: rr[0], ry1: rr[1], cx0: rc[0], cx1: rc[1]};
+}
+
+function _pxScan(img){
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const K = Math.max(1, Math.max(W, H) / 1600);
+  const w = Math.max(32, Math.round(W / K)), h = Math.max(32, Math.round(H / K));
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const c2 = cv.getContext("2d", {willReadFrequently: true});
+  c2.drawImage(img, 0, 0, w, h);
+  let data;
+  try { data = c2.getImageData(0, 0, w, h).data; }
+  catch (e){ return null; }
+  const N = w * h;
+  const gray = new Uint8Array(N);
+  for (let i = 0; i < N; i++){
+    const o = i * 4;
+    gray[i] = (data[o] * 77 + data[o + 1] * 150 + data[o + 2] * 29) >> 8;
+  }
+  // 背景亮度取 25% 分位(纸面本身): 5% 分位会取到过曝高光, 暗照片上
+  // "暗度基线"(bg-纸面)会盖过线检测阈值, 整幅图连成一条线
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < N; i++) hist[gray[i]]++;
+  let acc = 0, bg = 255;
+  for (let v = 255; v >= 0; v--){ acc += hist[v]; if (acc >= N * 0.25){ bg = v; break; } }
+  const darkAt = i => Math.max(0, bg - gray[i]);
+  const closeK = Math.max(3, Math.round(Math.max(w, h) / 200));
+  const crop = _pageCrop(gray, w, h, bg, closeK);
+  return {w, h, K, darkAt, ry0: crop.ry0, ry1: crop.ry1, cx0: crop.cx0, cx1: crop.cx1};
+}
+
+// 投影找线(纸型无关的通用峰提取): 峰心+强度, 近邻合并, 浅线补齐
+function _findLines(px, horiz){
+  const {w, h, darkAt, ry0, ry1, cx0, cx1} = px;
+  const dim = horiz ? h : w, lo = horiz ? ry0 : cx0, hi = horiz ? ry1 : cx1;
+  const a0 = (horiz ? cx0 : ry0) + Math.round((horiz ? cx1 - cx0 : ry1 - ry0) * 0.15);
+  const a1 = (horiz ? cx1 : ry1) - Math.round((horiz ? cx1 - cx0 : ry1 - ry0) * 0.15);
+  const dark = new Float32Array(dim);
+  for (let i = lo; i < hi; i++){
+    let s = 0;
+    if (horiz) for (let j = a0; j < a1; j++) s += darkAt(i * w + j);
+    else for (let j = a0; j < a1; j++) s += darkAt(j * w + i);
+    dark[i] = s / Math.max(1, a1 - a0);
+  }
+  _smooth3(dark);
+  const samp = Array.from(dark.slice(lo, hi)).sort((p, q) => p - q);
+  const S = samp[Math.floor(samp.length * 0.98)] || 0;
+  // 阈值加中位数地板: 暗照片的纸面暗度基线(中位)可能高于 S×0.12,
+  // 基线之上无峰差会把整幅宽度连成一条"线"
+  const med = samp[Math.floor(samp.length * 0.5)] || 0;
+  const T = Math.max(3, S * 0.12, med * 1.5);
+  let lines = _profileLines(dark, lo, hi, T);
+  lines = _mergeClose(lines, 0.35);
+  lines = _fillFaint(lines, dark, Math.max(2, T * 0.4));
+  lines = _mergeClose(lines, 0.35);
+  return {lines, T, dark};
+}
+
+// ---------- 网格稿纸识别器(完全独立, 只懂方格) ----------
+// 语义(字面模型, 无任何内部偏移): 识别出多少个完整格子就是多少行;
+// 行线=检测到的真实格底线(原样交付, 不均匀重建); 列线=真实列左缘;
+// 拟合框=格子块外框(仅拖拽手柄, 不参与文字定位)。
+function detectGridPaper(img){
+  const px = _pxScan(img);
+  if (!px) return {ok: false};
+  const R = _findLines(px, true), C = _findLines(px, false);
+  const ryList = R.lines.map(l => l.y);
+  const cxList = C.lines.map(l => l.y);
+  // 准入: 行列线都要足够多, 列距必须成立, 且列线强度与行线相当
+  // (真打印格线强度相当; 横线纸照片上的 JPEG 伪影"列线"强度只有行线的几十分之一)
+  if (ryList.length < 4 || cxList.length < 5) return {ok: false};
+  const rStrength = _medianA(R.lines.map(l => l.s));
+  const cStrength = _medianA(C.lines.map(l => l.s));
+  if (!(rStrength > 0 && cStrength >= rStrength * 0.3)) return {ok: false};
+  const civs = [];
+  for (let i = 1; i < cxList.length; i++) civs.push(cxList[i] - cxList[i - 1]);
+  const pitchX = _medianA(civs);
+  if (!(pitchX >= 6 && pitchX < px.w)) return {ok: false};
+
+  // 数格子: 格 = 一次"格顶→格底"的完整单元格
+  const ivs = [];
+  for (let i = 1; i < ryList.length; i++) ivs.push(ryList[i] - ryList[i - 1]);
+  const medI = _medianA(ivs);
+  if (medI < 6) return {ok: false};
+  const meanI = _meanA(ivs), stdI = _stdA(ivs, meanI);
+  const lineStrength = y => {
+    const hit = R.lines.find(l => Math.abs(l.y - y) < 1.5);
+    return hit ? hit.s : 0;
+  };
+  let bottoms = null, cellHWork = 0;
+  if (ivs.length >= 6 && stdI / meanI > 0.22){
+    // 带状纸(格顶虚线+格底实线+行间空隙): 间隔双锚点聚类分长/短簇,
+    // 格底=前一间隔为长簇(±22%)的线; 再按线强度滤掉页脚文字等杂行
+    const isOut = v => v > 3 * medI || v < medI / 3;
+    const kept = ivs.filter(v => !isOut(v));
+    if (kept.length >= 6){
+      const sorted = [...kept].sort((a, b) => a - b);
+      const half = sorted.length >> 1;
+      const aLo = sorted[(half - 1) >> 1];
+      const aHi = sorted[half + ((sorted.length - half - 1) >> 1)];
+      const lo = [], hi = [];
+      for (const v of kept) (Math.abs(v - aLo) <= Math.abs(v - aHi) ? lo : hi).push(v);
+      if (lo.length >= kept.length * 0.25 && hi.length >= kept.length * 0.25){
+        const m1 = _meanA(lo), m2 = _meanA(hi);
+        if (m2 >= 1.45 * m1){
+          const ys = [];
+          for (let i = 1; i < ryList.length; i++){
+            const iv = ivs[i - 1];
+            if (Math.abs(iv - m2) < m2 * 0.22 &&
+                Math.abs(iv - m2) < Math.abs(iv - m1)) ys.push(ryList[i]);
+          }
+          if (ys.length >= 3){
+            const medS = _medianA(ys.map(lineStrength));
+            // 双侧强度过滤: 太弱=页脚文字等杂行, 太强(近满黑)=扫描黑杠, 都不是格线
+            bottoms = ys.filter(y => {
+              const s = lineStrength(y);
+              return s >= medS * 0.5 && s <= medS * 2;
+            });
+            cellHWork = m2;   // 带状纸的格子高 = 长簇间隔(格顶→格底)
+          }
+        }
       }
     }
-  } else if (layout.colXs && layout.colXs.length){
-    // 网格标尺(简化): 一张均匀大格子——行线=书写线(字底贴线), 列线=格左缘, 外框可拖
-    const xs = layout.colXs;
-    const xL = S(layout.box ? layout.box.x0 : xs[0]);
-    const xR = S(layout.box ? layout.box.x1 : xs[xs.length - 1]);
-    const yT = S(layout.box ? layout.box.y0 : (rowYs[0] || 0));
-    const yB = S(layout.box ? layout.box.y1 : (rowYs[rowYs.length - 1] || 0));
-    ctx.strokeStyle = "rgba(255,60,60,.75)"; ctx.lineWidth = 1.2;
-    for (const y of rowYs){ const yy = S(y);
-      ctx.beginPath(); ctx.moveTo(xL, yy); ctx.lineTo(xR, yy); ctx.stroke(); }
-    for (const x of xs){ const xx = S(x);
-      ctx.beginPath(); ctx.moveTo(xx, yT); ctx.lineTo(xx, yB); ctx.stroke(); }
-  } else {
-    for (const y of rowYs){ const yy = S(y);
-      ctx.beginPath(); ctx.moveTo(S(layout.left || 0), yy); ctx.lineTo(S(layout.x1 || canvas.width), yy); ctx.stroke(); }
   }
-  // 框式标尺: 边框 + 边缘缩放色带 + 8 个调节点(拖角/边=改范围, 框内拖动=移动)
-  if (layout.box){
-    const b = layout.box;
-    ctx.strokeStyle = "rgba(255,60,60,.55)"; ctx.lineWidth = 2;
-    ctx.strokeRect(S(b.x0), S(b.y0), S(b.x1 - b.x0), S(b.y1 - b.y0));
-    const stripW = Math.min((b.x1 - b.x0) * .3, 32 * (canvas.width / (canvas.getBoundingClientRect().width || canvas.width)));
-    const stripH = Math.min((b.y1 - b.y0) * .3, 32 * (canvas.height / (canvas.getBoundingClientRect().height || canvas.height)));
-    ctx.fillStyle = "rgba(255,60,60,.10)";
-    ctx.fillRect(S(b.x0), S(b.y0), S(stripW), S(b.y1 - b.y0));                    // 左带
-    ctx.fillRect(S(b.x1 - stripW), S(b.y0), S(stripW), S(b.y1 - b.y0));           // 右带
-    ctx.fillRect(S(b.x0), S(b.y0), S(b.x1 - b.x0), S(stripH));                    // 上带
-    ctx.fillRect(S(b.x0), S(b.y1 - stripH), S(b.x1 - b.x0), S(stripH));           // 下带
-    const disp = canvas.getBoundingClientRect().width || canvas.width;
-    const hsPx = Math.min(Math.max(12, 14 * canvas.width / disp), canvas.width * .04);
-    for (const h of boxHandles(b)){
-      ctx.fillStyle = "rgba(255,255,255,.95)";
-      ctx.strokeStyle = "rgba(40,110,255,.95)"; ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.rect(S(h.x) - hsPx / 2, S(h.y) - hsPx / 2, hsPx, hsPx);
-      ctx.fill(); ctx.stroke();
-    }
+  if (!bottoms){
+    // 普通方格: 格 = 相邻线之间, 格底=除首线(首行格顶)外的每一条; 同样双侧强度滤杂
+    const cand = ryList.slice(1);
+    const medS = _medianA(cand.map(lineStrength));
+    bottoms = cand.filter(y => {
+      const s = lineStrength(y);
+      return s >= medS * 0.5 && s <= medS * 2;
+    });
+    cellHWork = medI;
+  }
+  if (bottoms.length < 2) return {ok: false};
+
+  // 列左缘: 末条列线=右缘; 首端剔除页框(间隔>1.6×列距)和红装订线(间隔<0.7×列距)
+  let cols = cxList.slice();
+  if (cols.length >= 3 && cols[cols.length - 1] - cols[cols.length - 2] < 0.7 * pitchX) cols.pop();
+  if (cols.length >= 3 && cols[1] - cols[0] > 1.6 * pitchX) cols.shift();
+  if (cols.length >= 3 && cols[1] - cols[0] < 0.7 * pitchX) cols.shift();
+  if (cols.length < 3) return {ok: false};
+  const lefts = cols.slice(0, -1);
+
+  // 全部原样交付(工作坐标 → 原图像素), 不做任何偏移/重建
+  const rowYs = bottoms.map(y => Math.round(y * px.K));
+  const colXs = lefts.map(x => Math.round(x * px.K));
+  const dR = [];
+  for (let i = 1; i < rowYs.length; i++) dR.push(rowYs[i] - rowYs[i - 1]);
+  const pitchY = _medianA(dR);
+  const box = {x0: colXs[0], y0: Math.round(rowYs[0] - pitchY),
+               x1: colXs[colXs.length - 1] + Math.round(pitchX * px.K),
+               y1: rowYs[rowYs.length - 1]};
+  if (box.x1 - box.x0 < 40 || box.y1 - box.y0 < 40) return {ok: false};
+  return {ok: true, kind: "grid", rows: rowYs.length, cpr: colXs.length,
+          rowYs, colXs, pitchY, pitchX: pitchX * px.K,
+          cellH: Math.round((cellHWork || pitchY) * px.K), box};
+}
+
+// ---------- 横线稿纸识别器(完全独立, 只懂横线; 不看列) ----------
+// 语义: 拟合框顶/底=首/末条书写线本身(两条真实拟合面); 行线=框内均分; 文字贴线
+function detectLinedPaper(img){
+  const px = _pxScan(img);
+  if (!px) return {ok: false};
+  const R = _findLines(px, true);
+  const ryList = R.lines.map(l => l.y);
+  if (ryList.length < 3) return {ok: false};
+  // 新模型(区域数据框): 识别只负责给出初始矩形, 不做任何带状/页眉页脚推断——
+  // 行线全算书写线, 对不对由用户缩放区域框决定
+  const writing = ryList.slice();
+  const ivs = [];
+  for (let i = 1; i < writing.length; i++) ivs.push(writing[i] - writing[i - 1]);
+  const medI = _medianA(ivs);
+  if (medI < 6) return {ok: false};
+  const pitchY = medI;
+  // 书写区: 各线暗像素 x 范围取中位
+  const exts = [];
+  for (const l of R.lines){
+    const y = Math.min(px.h - 1, Math.max(0, Math.round(l.y)));
+    const xs = [];
+    for (let x = px.cx0; x < px.cx1; x++) if (px.darkAt(y * px.w + x) > R.T) xs.push(x);
+    if (xs.length > 10)
+      exts.push([xs[Math.floor(xs.length * 0.02)], xs[Math.floor(xs.length * 0.98)]]);
+  }
+  let x0 = px.cx0 + Math.round((px.cx1 - px.cx0) * 0.04);
+  let x1 = px.cx1 - Math.round((px.cx1 - px.cx0) * 0.04);
+  if (exts.length){
+    x0 = _medianA(exts.map(e => e[0]));
+    x1 = _medianA(exts.map(e => e[1]));
+  }
+  // 框顶 = 首条书写线上方一格的边界线(标尺封口, 不写字); 文字从实际 n 行的首行开始
+  // = 标尺 n+1 条横线里的第 2 条; 标尺横线总数 = 识别行数 + 1
+  const box = {x0, y0: writing[0] - pitchY, x1: Math.max(x0 + 40, x1), y1: writing[writing.length - 1]};
+  if (box.x1 - box.x0 < 40 || box.y1 - box.y0 < 40) return {ok: false};
+  const cpr = Math.min(60, Math.max(4, Math.round((box.x1 - box.x0) / Math.max(12, pitchY * 0.8))));
+  const K = px.K;
+  return {ok: true, kind: "lined", rows: writing.length, cpr,
+          pitchY: pitchY * K, pitchX: 0,
+          box: {x0: Math.round(box.x0 * K), y0: Math.round(box.y0 * K),
+                x1: Math.round(box.x1 * K), y1: Math.round(box.y1 * K)}};
+}
+
+// 分流: 两个独立识别器各自准入, 互不知晓对方存在
+function detectPaper(img){
+  const g = detectGridPaper(img);
+  if (g.ok) return g;
+  const l = detectLinedPaper(img);
+  return l.ok ? l : {ok: false};
+}
+
+// ---------- 拟合态: 方格与横线完全独立, 各存各的拟合数据 ----------
+let upPaper = null;    // {path, url, img, w, h}
+let upGrid = null;     // 方格拟合态 {rowYs, colXs, rowYs0, colXs0, pitchY, pitchX, box}
+                       // rowYs/colXs = 识别到的真实格底线/列左缘(原样交付, 不重建);
+                       // *0 = 识别原始数组(改行数/字数时重采样的基准);
+                       // box = 格子块外框, 纯拖拽手柄, 不参与文字定位
+let upLined = null;    // 横线拟合态 {box, pitchY}
+const activeKind = () => $("d_kind").value;
+const activeFit = () => activeKind() === "grid" ? upGrid : upLined;
+
+// 方格外框(纯拖拽手柄): 由真实线数组推导的格子块边界
+function gridBox(fit){
+  const dR = [], dC = [];
+  for (let i = 1; i < fit.rowYs.length; i++) dR.push(fit.rowYs[i] - fit.rowYs[i - 1]);
+  for (let j = 1; j < fit.colXs.length; j++) dC.push(fit.colXs[j] - fit.colXs[j - 1]);
+  const rp = _medianA(dR) || fit.pitchY || 40;
+  const cp = _medianA(dC) || fit.pitchX || 40;
+  return {x0: fit.colXs[0], y0: fit.rowYs[0] - rp,
+          x1: fit.colXs[fit.colXs.length - 1] + cp, y1: fit.rowYs[fit.rowYs.length - 1]};
+}
+
+// 方格几何: 行线/列线 = 真实数组原样交付 — 不均匀重建、不做任何偏移。
+// 文字落笔位置 = 这些线本身, 识别到什么就是什么。cellH=格子高(中心点标注用)
+function gridGeometry(fit){
+  return {kind: "grid", rows: fit.rowYs.length, cpr: fit.colXs.length,
+          rowYs: fit.rowYs, colXs: fit.colXs,
+          cellH: fit.cellH || 0, pitchX: fit.pitchX || 0,
+          x0: fit.colXs[0], x1: fit.colXs[fit.colXs.length - 1], box: fit.box};
+}
+
+// 横线几何: 框顶=首线上方一格的边界线(标尺封口, 不算书写线), 行线=框内均分, 文字贴线
+// 文字行数 = 识别行数 = 网格行数 = 标尺横线总数 - 1
+function linedGeometry(fit){
+  const b = fit.box;
+  const rows = Math.max(2, Math.round(+$("d_rows").value) || 2);
+  const cpr = Math.min(200, Math.max(1, Math.round(+$("d_cpr").value) || 20));
+  const p = (b.y1 - b.y0) / rows;
+  const rowYs = [];
+  for (let i = 0; i < rows; i++) rowYs.push(b.y0 + (i + 1) * p);
+  return {kind: "lined", rows, cpr, rowYs, x0: b.x0, x1: b.x1, box: b};
+}
+
+function fitGeometry(){
+  const fit = activeFit();
+  if (!fit) return {kind: activeKind(), rows: 0, cpr: 0, rowYs: [], colXs: null,
+                    x0: 0, x1: 0, box: {x0: 0, y0: 0, x1: 0, y1: 0}};
+  return activeKind() === "grid" ? gridGeometry(fit) : linedGeometry(fit);
+}
+
+// ---------- 页面绘制层: <img> 显示稿图 + SVG 矢量叠加层画标尺/坐标/文字预览 ----------
+// 不用 canvas: 大 canvas 在内嵌浏览器里会被合成为黑框; SVG 是普通 DOM 合成, 稳定且随图缩放
+const SVG_NS = "http://www.w3.org/2000/svg";
+const RULER_COLORS = {red: "#ff3c3c", blue: "#2563eb", green: "#168c46", orange: "#ea7814", black: "#282828"};
+function rulerColor(){ return RULER_COLORS[$("rulerColor").value] || RULER_COLORS.red; }
+function svgEl(tag, attrs){
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+// 取/建 overlay 内的 svg, 并按稿图像素尺寸设 viewBox
+function svgOf(ov){
+  let svg = ov._svg;
+  if (!svg){
+    svg = svgEl("svg", {preserveAspectRatio: "none"});
+    svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:block;";
+    ov.replaceChildren(svg);
+    ov._svg = svg;
+  }
+  svg.setAttribute("viewBox", `0 0 ${ov._W} ${ov._H}`);
+  svg.replaceChildren();
+  return svg;
+}
+const svgLine = (svg, x1, y1, x2, y2, stroke, w) =>
+  svg.appendChild(svgEl("line", {x1, y1, x2, y2, stroke, "stroke-width": w}));
+const svgRect = (svg, x, y, w, h, fill, stroke, sw) =>
+  svg.appendChild(svgEl("rect", {x, y, width: w, height: h, fill, stroke: stroke || "none", "stroke-width": sw || 0}));
+const svgText = (svg, x, y, s, attrs) => {
+  const t = svgEl("text", Object.assign({x, y, "text-anchor": "middle", "font-family": "Menlo, Consolas, monospace"}, attrs || {}));
+  t.textContent = s;
+  svg.appendChild(t);
+  return t;
+};
+
+function drawFit(ov){
+  const fit = activeFit();
+  const svg = svgOf(ov);
+  if (!fit || !upPaper) return;
+  const kind = activeKind();
+  const g = kind === "grid" ? gridGeometry(fit) : linedGeometry(fit);
+  if (kind === "grid") drawGridFit(svg, fit, g);
+  else drawLinedFit(svg, fit, g);
+  if ($("textPrev").checked) drawTextPreview(svg, g);
+}
+
+// 横线落笔标尺: 行线=书写线, 字位刻度(淡), 外框+边缘缩放色带+手柄
+function drawLinedFit(svg, fit, g){
+  const b = fit.box, c = rulerColor();
+  for (const y of g.rowYs) svgLine(svg, b.x0, y, b.x1, y, c, 1.6);
+  for (let j = 1; j < g.cpr; j++){
+    const xx = b.x0 + (b.x1 - b.x0) * j / g.cpr;
+    svgLine(svg, xx, b.y0, xx, b.y1, c, 1.2, ).setAttribute("stroke-opacity", ".3");
+  }
+  drawFitFrame(svg, b);
+}
+
+// 方格落笔标尺: 行线/列线=识别真实线
+function drawGridFit(svg, fit, g){
+  const b = fit.box, c = rulerColor();
+  for (const y of g.rowYs) svgLine(svg, b.x0, y, b.x1, y, c, 1.6);
+  for (const x of g.colXs) svgLine(svg, x, b.y0, x, b.y1, c, 1.2).setAttribute("stroke-opacity", ".55");
+  svgLine(svg, b.x1, b.y0, b.x1, b.y1, c, 1.2).setAttribute("stroke-opacity", ".55");
+  drawFitFrame(svg, b);
+}
+
+// 拟合框外框 + 边缘缩放色带 + 手柄(两纸型共用)
+function drawFitFrame(svg, b){
+  const c = rulerColor();
+  svg.appendChild(svgEl("rect", {x: b.x0, y: b.y0, width: b.x1 - b.x0, height: b.y1 - b.y0,
+                                fill: "none", stroke: c, "stroke-width": 2.4, "stroke-opacity": ".7"}));
+  const ov = svg.parentNode;
+  const rect = ov.getBoundingClientRect();
+  const kx = rect.width ? ov._W / rect.width : 1;          // 稿纸px / 屏幕px
+  const sw = Math.min((b.x1 - b.x0) * 0.3, 28 * kx);
+  const sh = Math.min((b.y1 - b.y0) * 0.3, 28 * kx);
+  const tint = rulerColor();
+  for (const [x, y, w, h] of [[b.x0, b.y0, sw, b.y1 - b.y0], [b.x1 - sw, b.y0, sw, b.y1 - b.y0],
+                              [b.x0, b.y0, b.x1 - b.x0, sh], [b.x0, b.y1 - sh, b.x1 - b.x0, sh]]){
+    svgRect(svg, x, y, w, h, tint).setAttribute("fill-opacity", ".08");
+  }
+  const hs = Math.min(Math.max(12, 14 * kx), ov._W * 0.04);
+  for (const hd of boxHandles(b)){
+    svgRect(svg, hd.x - hs / 2, hd.y - hs / 2, hs, hs, "rgba(255,255,255,.95)", "rgba(40,110,255,.95)", 1.5);
   }
 }
 
-// ---------- 标尺直接操作: 裁剪框式(拖框内移动, 拖角/边改范围) ----------
-let drag = null;
-function enableRulerDrag(ov){
+// 文字落点实时预览: 按前端排版结果, 用浏览器字体半透明画出每个字(仅第一页, 仅叠加层)
+function drawTextPreview(svg, g){
+  const txt = $("text").value;
+  if (!txt.trim()) return;
+  const lay = layoutText(txt, g);
+  const grid = g.kind === "grid";
+  const n = g.rowYs.length;
+  const pitchV = n > 1 ? (g.rowYs[n - 1] - g.rowYs[0]) / (n - 1) : 40;
+  const pitchH = grid && g.colXs.length > 1 ? (g.colXs[1] - g.colXs[0]) : pitchV;
+  const sscale = +$("sizeScale").value || 1;
+  const cell = grid ? 0 : (g.x1 - g.x0) / g.cpr;
+  const size = (grid ? Math.min(pitchV, pitchH) * 0.80 : Math.min(pitchV * 0.70, cell * 0.95)) * sscale;
+  const fam = currentFont ? `${currentFont.family || currentFont.label}, sans-serif` : "sans-serif";
+  const factor = grid ? 1.1 : 1.15;
+  const common = {fill: "#1f2a44", "fill-opacity": ".48", "font-family": fam};
+  const page0 = lay.pages[0];
+  for (const s of (page0 ? page0.slots : [])){
+    svgText(svg, s.x, s.y, s.ch, Object.assign({}, common, {"font-size": Math.round(s.h ? size * 0.55 : size)}));
+  }
+  if (lay.title){
+    const ts = Math.round(size * (grid ? 1.02 : 1.12));
+    // 标题宽度用等宽估算(后端用字体实测居中, 这里只是预览)
+    const cw = ts * factor;
+    const tw = cw * lay.title.length;
+    const left = grid ? g.colXs[0] + ((g.colXs[g.colXs.length - 1] + pitchH) - g.colXs[0] - tw) / 2
+                      : g.x0 + ((g.x1 - g.x0) - tw) / 2;
+    [...lay.title].forEach((ch, i) =>
+      svgText(svg, left + cw * (i + 0.5), g.rowYs[0], ch, Object.assign({}, common, {"font-size": ts})));
+  }
+}
+
+function redrawFit(){
+  document.querySelectorAll(".page-wrap .ov").forEach(ov => {
+    if (!ov._W) return;
+    if (stageMode === "result" && lastWriteGeom){
+      if ($("rulerToggle").checked) drawWrittenGeom(ov);
+      else svgOf(ov);
+    }
+    else if ($("rulerToggle").checked) drawFit(ov);
+    else svgOf(ov);
+  });
+  if (stageMode === "result") warnStaleResult();
+  updateBoxReadout();
+}
+
+// 面板读数: 拟合框左上/右下 + 行×字
+function updateBoxReadout(){
+  const el = $("boxReadout");
+  if (!el) return;
+  const fit = activeFit();
+  if (!fit || $("paperKind").value === "upload" && !upPaper){ el.textContent = ""; return; }
+  const b = stageMode === "result" && lastWriteGeom ? lastWriteGeom.box : fit.box;
+  const g = fitGeometry();
+  el.textContent = `区域框 左上 (${Math.round(b.x0)}, ${Math.round(b.y0)}) · 右下 (${Math.round(b.x1)}, ${Math.round(b.y1)})`
+    + ` · ${g.rows} 行 × ${g.cpr} 字`;
+}
+
+// 结果页: 画"落笔那一刻"的真实几何(与烤死的文字永远一致)
+let lastWriteGeom = null;
+function drawWrittenGeom(ov){
+  const g = lastWriteGeom;
+  const svg = svgOf(ov);
+  const b = g.box, c = rulerColor();
+  for (const y of g.rowYs) svgLine(svg, b.x0, y, b.x1, y, c, 1.6);
+  if (g.colXs && g.colXs.length){
+    for (const x of g.colXs) svgLine(svg, x, b.y0, x, b.y1, c, 1.2).setAttribute("stroke-opacity", ".55");
+    svgLine(svg, b.x1, b.y0, b.x1, b.y1, c, 1.2).setAttribute("stroke-opacity", ".55");
+  } else {
+    for (let j = 1; j < g.cpr; j++){
+      const xx = b.x0 + (b.x1 - b.x0) * j / g.cpr;
+      svgLine(svg, xx, b.y0, xx, b.y1, c, 1.2).setAttribute("stroke-opacity", ".3");
+    }
+  }
+  drawFitFrame(svg, b);
+}
+
+// 结果页防呆: 落笔后拟合框又变了(行数/拖框/重新识别), 烤死在图里的文字还是旧位置
+let lastWriteGeomJson = null;
+function warnStaleResult(){
+  if (!lastWriteGeomJson || lastWriteGeomJson === JSON.stringify(fitGeometry())) return;
+  document.querySelectorAll(".page-wrap .ov").forEach(ov => {
+    if (!ov._W) return;
+    const svg = svgOf(ov);
+    const fs = Math.max(18, ov._W * 0.02);
+    const txt = "⚠ 拟合已变化，文字是旧位置，请重新点「生成誊写」";
+    const tw = fs * 0.62 * txt.length;
+    const x = ov._W / 2, y = fs * 2.2;
+    svgRect(svg, x - tw / 2 - fs * 0.6, y - fs * 1.3, tw + fs * 1.2, fs * 1.9, "rgba(220,40,40,.94)");
+    const t = svgText(svg, x, y, txt, {"font-size": fs, fill: "#fff", "font-weight": "600",
+                                        "font-family": "-apple-system, 'PingFang SC', sans-serif"});
+  });
+}
+
+let fitDrag = null;
+function enableFitDrag(ov){
   ov.style.touchAction = "none";
   const geom = () => {
     const rect = ov.getBoundingClientRect();
-    const scale = ov.width / rect.width;
-    return {rect, scale, thr: Math.min(12 * scale, ov.width * .04)};
+    const scale = rect.width ? ov._W / rect.width : 1;
+    return {rect, scale, thr: Math.min(12 * scale, ov._W * 0.04)};
   };
-  const hitTest = (cx, cy, thr, scale) => {
-    const L = uploadLayoutFromFields();
-    const box = L.box || {x0: 0, y0: 0, x1: ov.width, y1: ov.height};
-    const hit = boxHandles(box).find(h =>
-      Math.abs(h.x - cx) < thr && Math.abs(h.y - cy) < thr);
-    if (hit) return hit.id;
-    if (cx < box.x0 || cx > box.x1 || cy < box.y0 || cy > box.y1) return null;
-    // 边缘 25px 显示宽度的整条带都是缩放区: 贴边抓=缩放该边, 交界=角点
-    const stripX = Math.min(32 * scale, (box.x1 - box.x0) * .3);
-    const stripY = Math.min(32 * scale, (box.y1 - box.y0) * .3);
-    const nearL = cx - box.x0 < stripX, nearR = box.x1 - cx < stripX;
-    const nearT = cy - box.y0 < stripY, nearB = box.y1 - cy < stripY;
-    if (nearL && nearT) return "nw";
-    if (nearR && nearT) return "ne";
-    if (nearL && nearB) return "sw";
-    if (nearR && nearB) return "se";
-    if (nearL) return "w";
-    if (nearR) return "e";
-    if (nearT) return "n";
-    if (nearB) return "s";
+  const hit = (cx, cy, thr) => {
+    const f = activeFit();
+    if (!f) return null;
+    const b = f.box;
+    const hd = boxHandles(b).find(h => Math.abs(h.x - cx) < thr && Math.abs(h.y - cy) < thr);
+    if (hd) return hd.id;
+    if (cx < b.x0 || cx > b.x1 || cy < b.y0 || cy > b.y1) return null;
+    const g = geom();
+    const sx = Math.min(28 * g.scale, (b.x1 - b.x0) * 0.3);
+    const sy = Math.min(28 * g.scale, (b.y1 - b.y0) * 0.3);
+    const L = cx - b.x0 < sx, R = b.x1 - cx < sx, T = cy - b.y0 < sy, B = b.y1 - cy < sy;
+    if (L && T) return "nw";
+    if (R && T) return "ne";
+    if (L && B) return "sw";
+    if (R && B) return "se";
+    if (L) return "w";
+    if (R) return "e";
+    if (T) return "n";
+    if (B) return "s";
     return "move";
   };
   const cursors = {n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize",
                    nw: "nwse-resize", se: "nwse-resize", ne: "nesw-resize", sw: "nesw-resize"};
   ov.addEventListener("pointerdown", e => {
-    if ($("paperKind").value !== "upload" || !uploadedPath) return;
+    if (!upPaper || !activeFit() || $("paperKind").value !== "upload") return;
     const g = geom();
     const cx = (e.clientX - g.rect.left) * g.scale;
     const cy = (e.clientY - g.rect.top) * g.scale;
-    const kind = hitTest(cx, cy, g.thr, g.scale);
+    const kind = hit(cx, cy, g.thr);
     if (!kind) return;
-    const box = uploadLayoutFromFields().box;
-    drag = {kind, sx: e.clientX, sy: e.clientY, ov, scale: g.scale, b0: {...box}, started: false};
-    $("status").textContent = kind === "move" ? "移动标尺中…" : "调整范围中…";
+    fitDrag = {kind, sx: e.clientX, sy: e.clientY, scale: g.scale,
+               b0: {...activeFit().box}, started: false, raf: 0, ov,
+               rows0: activeKind() === "grid" ? [...upGrid.rowYs] : null,
+               cols0: activeKind() === "grid" ? [...upGrid.colXs] : null};
+    $("status").textContent = kind === "move" ? "移动标尺中…" : "调整标尺中…";
     try { ov.setPointerCapture(e.pointerId); } catch (_){}
     e.preventDefault();
   });
   ov.addEventListener("pointermove", e => {
     const g = geom();
-    if (!drag || drag.ov !== ov){
-      if (uploadedPath && $("paperKind").value === "upload"){
+    if (!fitDrag || fitDrag.ov !== ov){
+      if (activeFit() && $("paperKind").value === "upload"){
         const cx = (e.clientX - g.rect.left) * g.scale;
         const cy = (e.clientY - g.rect.top) * g.scale;
-        const kind = hitTest(cx, cy, g.thr, g.scale);
+        const kind = hit(cx, cy, g.thr);
         ov.style.cursor = kind ? (kind === "move" ? "move" : (cursors[kind] || "crosshair"))
                                : "crosshair";
       }
       return;
     }
-    const dx = (e.clientX - drag.sx) * drag.scale;
-    const dy = (e.clientY - drag.sy) * drag.scale;
-    if (!drag.started){
-      if (Math.hypot(dx, dy) < 4) return;   // 4px 启动阈值: 点击/触控板轻扫不误移标尺
-      drag.started = true;
+    const dx = (e.clientX - fitDrag.sx) * fitDrag.scale;
+    const dy = (e.clientY - fitDrag.sy) * fitDrag.scale;
+    if (!fitDrag.started){
+      if (Math.hypot(dx, dy) < 4) return;   // 4px 启动阈值: 轻扫不误移
+      fitDrag.started = true;
     }
-    const b = drag.b0, k = drag.kind;
-    // 拖动过程完全跟手(所见即所得); 松手才吸附到最近的稿纸真实线(end 里做)
+    const b = fitDrag.b0, k = fitDrag.kind, nb = {...b};
     if (k === "move"){
-      upBox = {x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy};
+      nb.x0 = b.x0 + dx; nb.y0 = b.y0 + dy; nb.x1 = b.x1 + dx; nb.y1 = b.y1 + dy;
     } else {
-      const nb = {...b};
       if (k.includes("w")) nb.x0 = Math.min(b.x0 + dx, nb.x1 - 40);
       if (k.includes("e")) nb.x1 = Math.max(b.x1 + dx, nb.x0 + 40);
       if (k.includes("n")) nb.y0 = Math.min(b.y0 + dy, nb.y1 - 40);
       if (k.includes("s")) nb.y1 = Math.max(b.y1 + dy, nb.y0 + 40);
-      upBox = nb;
     }
-    $("d_left").value = Math.round(upBox.x0);
-    $("d_top").value = Math.round(upBox.y0);
-    if (!drag.raf) drag.raf = requestAnimationFrame(() => { if (drag){ drag.raf = 0; redrawRulerFromFields(); } });
+    if (activeKind() === "grid" && upGrid && fitDrag.rows0){
+      // 方格: 拖拽缩放的是真实线数组(锚定对边), 框只是它们的外边界
+      if (k === "move"){
+        upGrid.rowYs = fitDrag.rows0.map(v => v + dy);
+        upGrid.colXs = fitDrag.cols0.map(v => v + dx);
+      } else {
+        // 锚点=对侧真实书写线(用按下时的快照): 拖底边首线不动、末线精确落在松手处
+        const lastY = fitDrag.rows0[fitDrag.rows0.length - 1];
+        const firstY = fitDrag.rows0[0];
+        const lastX = fitDrag.cols0[fitDrag.cols0.length - 1];
+        const firstX = fitDrag.cols0[0];
+        const fx = k.includes("w")
+          ? (nb.x0 - lastX) / (b.x0 - lastX)
+          : (nb.x1 - firstX) / (b.x1 - firstX);
+        const fy = k.includes("n")
+          ? (nb.y0 - lastY) / (b.y0 - lastY)
+          : (nb.y1 - firstY) / (b.y1 - firstY);
+        const ax = k.includes("w") ? lastX : firstX;
+        const ay = k.includes("n") ? lastY : firstY;
+        upGrid.colXs = fitDrag.cols0.map(v => ax + (v - ax) * fx);
+        upGrid.rowYs = fitDrag.rows0.map(v => ay + (v - ay) * fy);
+        if (upGrid.cellH) upGrid.cellH *= fy;   // 格子高随纵向缩放(中心点标注用)
+      }
+    }
+    activeFit().box = nb;
+    if (!fitDrag.raf) fitDrag.raf = requestAnimationFrame(() => {
+      if (fitDrag){ fitDrag.raf = 0; redrawFit(); }
+    });
   });
   const end = () => {
-    if (!drag || drag.ov !== ov) return;
-    drag = null;
-    // 纯所见即所得: 松手不吸附不纠正, 框在哪红线就在哪, 文字就落在哪里
-    if (stageMode === "preview"){
-      redrawRulerFromFields();
-      $("status").textContent = "标尺已调整 · 点「生成誊写」文字就落在这些红线上";
+    if (!fitDrag || fitDrag.ov !== ov) return;
+    fitDrag = null;
+    redrawFit();   // 纯所见即所得: 框在哪红线就在哪, 落笔就落哪里
+    if (stageMode === "result"){
+      reWriteFromResult();   // 结果态拖标尺: 松手自动按新位置重新落笔
       return;
     }
-    scheduleRender();   // 结果态: 文字自动跟随重渲
+    $("status").textContent = "拟合框已调整 · 红线即落笔位置 · 点「生成誊写」按此落笔";
   };
   ov.addEventListener("pointerup", end);
   ov.addEventListener("pointercancel", end);
 }
 
-function showPreviewPage(pngB64, layout, withRuler){
+// 结果态拖标尺后的自动重新落笔(防抖)
+let _rwTimer = 0;
+function reWriteFromResult(){
+  clearTimeout(_rwTimer);
+  _rwTimer = setTimeout(async () => {
+    if (!upPaper || !activeFit()) return;
+    setLoading(true, "按新标尺重新落笔…");
+    try {
+      const j = await writeCall();
+      showResults(j);
+      $("status").textContent = "✓ 已按调整后的标尺重新落笔。继续拖动可继续微调。";
+      $("pdfBtn").disabled = false;
+    } catch(e){ $("status").textContent = "落笔失败: " + e.message; }
+    setLoading(false);
+  }, 350);
+}
+
+function makePageLayer(){
+  // 一页的 DOM 结构: .ov-wrap > img.page-img(显示稿图) + .ov(交互层, 内含 svg)
+  const inner = document.createElement("div"); inner.className = "ov-wrap";
+  const img = new Image(); img.className = "page-img";
+  const ov = document.createElement("div"); ov.className = "ov";
+  enableFitDrag(ov);
+  inner.appendChild(img); inner.appendChild(ov);
+  return {inner, img, ov};
+}
+
+function rebuildUploadPreview(){
+  if (!upPaper) return;
   stageMode = "preview";
-  lastLayout = layout;
   const stage = $("stage");
   const wrap = document.createElement("div"); wrap.className = "page-wrap";
   const bar = document.createElement("div"); bar.className = "page-bar";
-  bar.textContent = "稿纸实时预览（随参数变动）——红色=落笔标尺；确认后填正文点「生成誊写」";
-  const img = new Image();
-  const ov = document.createElement("canvas"); ov.className = "ov";
-  enableRulerDrag(ov);
+  bar.textContent = "稿纸拟合预览（落笔标尺 + 文字落点预览）——核对后点「生成誊写」";
+  const {inner, img, ov} = makePageLayer();
   img.onload = () => {
-    ov.width = img.naturalWidth; ov.height = img.naturalHeight;
-    stage.replaceChildren(wrap);             // 新图就绪后再替换: 无空白帧
-    if (paperParams().kind === "upload" && uploadedPath){
-      redrawRulerFromFields();
-    } else if (withRuler && $("rulerToggle").checked && layout){
-      drawRuler(ov, layout, ov.width / (layout.W || ov.width));
-    }
+    ov._W = img.naturalWidth; ov._H = img.naturalHeight;
+    stage.replaceChildren(wrap);
+    redrawFit();
   };
-  wrap.appendChild(bar); wrap.appendChild(img); wrap.appendChild(ov);
-  img.src = "data:image/jpeg;base64," + pngB64;
+  wrap.appendChild(bar); wrap.appendChild(inner);
+  img.src = upPaper.url;
 }
 
-let _renderBusy = false;
-async function refreshPreview(){
-  if (stageMode === "result"){ await doApply(false, true); return; }   // 结果态: 调参自动重渲染
-  if (!backendOK || !depsOK) return;
-  if (paperParams().kind === "upload" && !uploadedPath) return;  // 上传未完成(选了文件但服务端还没落盘)不发请求, 防"未找到稿纸"500
-  await doApply(true, false);
+function syncUploadUI(){
+  if (!upPaper || !activeFit()) return;
+  if (stageMode !== "preview"){
+    // 结果态: 浮层随新拟合重画, 并自动按新位置重新落笔
+    redrawFit();
+    reWriteFromResult();
+  } else redrawFit();
 }
 
-async function doApply(previewOnly, silent){
-  if (_renderBusy) return;
-  // 上传模式没有可用稿纸时绝不发渲染请求(防"未找到稿纸"), 明确提示
-  if (paperParams().kind === "upload" && !uploadedPath){
-    $("status").textContent = "请先上传稿纸图片（或把稿纸来源切回「生成」模式）";
+function applyDetect(det){
+  $("d_kind").value = det.kind;
+  $("d_rows").value = det.rows;
+  $("d_cpr").value = det.cpr;
+  if (det.kind === "grid"){
+    upGrid = {rowYs: det.rowYs.slice(), colXs: det.colXs.slice(),
+              rowYs0: det.rowYs.slice(), colXs0: det.colXs.slice(),
+              pitchY: det.pitchY || 0, pitchX: det.pitchX || 0,
+              cellH: det.cellH || 0,
+              box: {...det.box}};
+  } else {
+    // 横线: 锁定行距取拟合框实测值(框跨/行数), 行数步进往返精确归位
+    upLined = {box: {...det.box},
+               pitchY: det.rows > 1 ? (det.box.y1 - det.box.y0) / det.rows : (det.pitchY || 0)};
+  }
+  rebuildUploadPreview();
+}
+
+// 无格线兜底(白纸/无格纸): 默认横线区域框
+function defaultLinedFit(){
+  const w = upPaper.w, h = upPaper.h;
+  const pitch = Math.round(h * 0.043);
+  const box = {x0: Math.round(w * 0.09), y0: Math.round(h * 0.09),
+               x1: Math.round(w * 0.94), y1: Math.round(h * 0.90) + pitch};
+  $("d_kind").value = "lined";
+  $("d_rows").value = Math.max(4, Math.round((box.y1 - box.y0) / pitch));
+  $("d_cpr").value = Math.min(60, Math.max(8, Math.round((box.x1 - box.x0) / (pitch * 0.8))));
+  upLined = {box, pitchY: pitch};
+  rebuildUploadPreview();
+}
+
+function runDetect(){
+  if (!upPaper){ $("status").textContent = "请先上传稿纸图片"; return; }
+  $("status").textContent = "正在识别稿纸…";
+  const det = detectPaper(upPaper.img);
+  if (!det.ok){
+    defaultLinedFit();
+    $("status").textContent = "未检出格线（白纸/无格纸），已按默认横线布局，请拖框拟合。";
     return;
   }
-  _renderBusy = true;
-  if (!silent) setLoading(true, previewOnly ? "正在生成稿纸预览…" : "后端渲染中（约数秒）…");
-  try {
-    const j = await renderCall(previewOnly);
-    if (previewOnly){
-      const layout = (j.layouts && j.layouts[0]) || {};
-      const isUpload = paperParams().kind === "upload";
-      if (isUpload && uploadedPath && document.querySelector(".page-wrap canvas.ov")){
-        // 上传模式稿纸图固定不变: 预览重渲染只重画标尺, 不换图(消除松手时的任何像素级位移)
-        redrawRulerFromFields();
-      } else {
-        showPreviewPage(j.pages[0].preview, layout, isUpload && $("rulerToggle").checked);
-        if (isUpload) redrawRulerFromFields();
-      }
-      if (!silent) $("status").textContent = "预览已更新（随参数变动）。填好正文后点「生成誊写」。";
-    } else {
-      showResults(j);
-      $("status").textContent = `✓ 完成：${j.n} 页。每页可下载 PNG，或下载整份 PDF 打印。调参后会自动重渲染。`;
-      $("pdfBtn").disabled = false;
-      // 自检: 渲染期间若标尺又被调整, 文字会停在旧位置 → 按当前标尺补渲一次
-      if (paperParams().kind === "upload" && uploadedPath && upBox){
-        const now = uploadLayoutFromFields().rowYs, got = (j.layouts[0] || {}).rowYs || [];
-        const stale = now.length !== got.length || now.some((y, i) => Math.abs(y - got[i]) > 1);
-        if (stale){ _rdPending = true; scheduleRender(0); }
-      }
-    }
-  } catch(e){
-    if (!silent) $("status").textContent = (previewOnly ? "预览失败: " : "渲染失败: ") + e.message;
-    else $("status").textContent = "预览失败: " + e.message;
-  } finally {
-    _renderBusy = false;
-    setLoading(false);
-    if (_rdPending){                           // 渲染期间的调参/拖拽补跑一次
-      _rdPending = false;
-      scheduleRender(0);
-    }
-  }
+  applyDetect(det);
+  logRowYs("识别完成", fitGeometry());
+  $("status").textContent =
+    `✓ 识别：${det.kind === "grid" ? `方格 ${det.rows} 格 × ${det.cpr} 列（红线=每格真实底线）`
+                                    : `横线 ${det.rows} 行 × 每行 ${det.cpr} 字`}` +
+    `（可写约 ${det.rows * det.cpr} 字）。拖动区域框对齐纸面，点「生成誊写」落笔。`;
 }
 
 function setLoading(show, txt){
@@ -845,278 +1425,393 @@ function setLoading(show, txt){
   if (show && txt) $("loadingTxt").textContent = txt;
 }
 
+// ---------- 落笔请求（上传稿纸: 最终几何一次提交） ----------
+// ---------- 排版(前端): 标题占第0行(后端居中渲染), 正文自第1行起, 段首缩进两格,
+// 行首标点悬挂到上一行末格右侧, 写满换行/换页; 产出每个字的坐标 {x, y, r, ch, h?}
+function parseText(t){
+  const lines = String(t || "").replace(/\r/g, "").split("\n").map(s => s.trim()).filter(Boolean);
+  let title = "";
+  if (lines.length > 1 && lines[0].length <= 30) title = lines.shift();
+  return {title, paras: lines};
+}
+
+function layoutText(text, g){
+  const {title, paras} = parseText(text);
+  const grid = g.kind === "grid";
+  const rowY = g.rowYs.map(v => Math.round(v));     // 书写线取整(与后端一致, 避免亚像素漂移)
+  const rows = rowY.length;
+  const cpr = grid ? g.colXs.length : g.cpr;
+  let pH = 0;
+  if (grid){
+    const d = g.colXs.slice(1).map((v, i) => v - g.colXs[i]).sort((a, b) => a - b);
+    pH = d.length ? d[d.length >> 1] : 0;              // 列距中位数(末列宽/悬挂位用)
+  }
+  const cell = grid ? 0 : (g.x1 - g.x0) / cpr;
+  const step = grid ? 1.0 : 0.5;
+  const pages = [];
+  let page = 0, row = title ? 1 : 0;
+  const wrap = () => { row++; if (row >= rows){ page++; row = 0; } };
+  const push = (s) => { (pages[page] || (pages[page] = {slots: []})).slots.push(s); };
+  const colX = (col) => grid
+    ? g.colXs[col] + ((col + 1 < cpr ? g.colXs[col + 1] - g.colXs[col] : pH) / 2)
+    : g.x0 + col * cell + cell / 2;
+  const hangX = () => grid ? g.colXs[cpr - 1] + pH * 0.72
+                           : g.x0 + (cpr - 1) * cell + cell * 0.72;
+  let first = true;
+  for (const para of paras){
+    if (!first) wrap();
+    first = false;
+    let col = 2.0;
+    for (const ch of para){
+      if (col >= cpr){ wrap(); col = 0.0; }
+      if (ch === " "){ col = Math.min(col + step, cpr - 0.01); continue; }
+      if (NO_LINE_START.has(ch) && col === 0 && row > 0){
+        push({x: hangX(), y: rowY[row - 1], r: row - 1, ch, h: 1});
+        continue;
+      }
+      push({x: colX(col), y: rowY[row], r: row, ch});
+      col += 1.0;
+    }
+  }
+  while (pages.length && !pages[pages.length - 1]) pages.pop();
+  if (!pages.length) pages.push({slots: []});
+  return {title, pages};
+}
+
+async function writeCall(){
+  const g = fitGeometry();
+  logRowYs("生成誊写→发送后端", g);
+  const lay = layoutText($("text").value, g);
+  const fd = new FormData();
+  fd.append("params", JSON.stringify({
+    paper_path: upPaper.path,
+    geometry: {kind: g.kind, row_ys: g.rowYs.map(Math.round), col_xs: g.colXs,
+               x0: g.x0, x1: g.x1, cpr: g.cpr},
+    title: lay.title,           // 标题居中由后端按字体实测宽度排
+    pages: lay.pages,           // 每个字的坐标(前端排版结果)
+    text: $("text").value,      // 错字涂改的候选字池
+    font_path: currentFont ? currentFont.path : "",
+    ink: $("ink").value, seed: $("seed").value.trim() || "42",
+    dpi: +$("dpi").value,
+    weight: +$("weight").value, sizeScale: +$("sizeScale").value,
+    sizeVar: +$("sizeVar").value,
+    rotVar: +$("rotVar").value, driftVar: +$("driftVar").value,
+    spaceVar: +$("spaceVar").value, alphaMin: +$("alphaMin").value,
+    corrRate: +$("corrRate").value, messy: +$("messy").value,
+  }));
+  const r = await fetch("/api/write", {method: "POST", body: fd});
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  if (!j.pages) throw new Error("落笔失败");
+  lastWriteGeomJson = JSON.stringify(g);   // 记下落笔几何, 供结果页比对是否变陈旧
+  lastWriteGeom = {kind: g.kind, rowYs: g.rowYs.slice(),
+                   colXs: g.colXs ? g.colXs.slice() : null,
+                   x0: g.x0, x1: g.x1, cpr: g.cpr, box: {...g.box}};
+  return j;
+}
+
 // ---------- 生成誊写 ----------
 $("goBtn").addEventListener("click", async () => {
   if (!currentFont){ $("status").textContent = "请先在①选择笔迹"; return; }
   if (!$("text").value.trim()){ $("status").textContent = "请输入正文"; return; }
-  await doApply(false, false);
+  if (!upPaper || !activeFit()){
+    $("status").textContent = $("paperKind").value === "upload" ? "请先上传稿纸图片" : "稿纸尚未生成，请稍候";
+    return;
+  }
+  {
+    setLoading(true, "正在按拟合位置落笔…");
+    try {
+      const j = await writeCall();
+      showResults(j);
+      const verdict = verifyWriteChain(j);
+      $("status").textContent = `✓ 落笔完成：${j.n} 页。${verdict}位置不合适就重新拖框再点「生成誊写」。`;
+      $("pdfBtn").disabled = false;
+    } catch(e){ $("status").textContent = "落笔失败: " + e.message; }
+    setLoading(false);
+    return;
+  }
 });
+
+// 控制台按行打印: 区域框 + 均分公式 + 每条行线的 y 值(用户可直接在 DevTools 核对)
+function logRowYs(tag, g){
+  try {
+    const b = g.box;
+    console.group(`[${tag}] 文字坐标计算`, "color:#1d4ed8;font-weight:bold");
+    console.log(`区域框 左上(${Math.round(b.x0)}, ${Math.round(b.y0)}) 右下(${Math.round(b.x1)}, ${Math.round(b.y1)}) · 行数=${g.rows} · 每行字数=${g.cpr}`);
+    if (g.kind === "lined"){
+      const ch = (b.y1 - b.y0) / g.rows, cw = (b.x1 - b.x0) / g.cpr;
+      console.log(`公式: 格高=(${Math.round(b.y1)}-${Math.round(b.y0)})/${g.rows}=${ch.toFixed(3)}  行线y[i]=y0+(i+1)×格高 ; 格宽=${cw.toFixed(3)}`);
+    } else {
+      console.log("方格: 行线/列线=识别真实线数组原样");
+    }
+    console.table(g.rowYs.map((y, i) => ({"行": i + 1, "行线 y": Math.round(y * 10) / 10})));
+    console.groupEnd();
+  } catch (e){}
+}
+
+// 落笔后几何一致性自检: 后端回显实际使用的底图尺寸与行线, 与前端发送值逐项比对
+function verifyWriteChain(j){
+  try {
+    const g = lastWriteGeom;
+    const L = (j.layouts && j.layouts[0]) || {};
+    const sizeOk = Array.isArray(j.paper_size) &&
+                   j.paper_size[0] === upPaper.w && j.paper_size[1] === upPaper.h;
+    const sent = g.rowYs.map(v => Math.round(v));
+    const used = (L.row_ys || []).map(v => Math.round(v));
+    const rowsOk = sent.length === used.length && sent.every((v, i) => Math.abs(v - used[i]) <= 1);
+    const msg = (sizeOk && rowsOk)
+      ? `几何校验通过：底图 ${upPaper.w}×${upPaper.h} 前后端一致，${sent.length} 条行线逐条相同（首线 y=${sent[0]}）。`
+      : `✗ 几何校验失败：底图前端 ${upPaper.w}×${upPaper.h} vs 后端 ${JSON.stringify(j.paper_size)}；行线${rowsOk ? "一致" : `不一致(首线 发送${sent[0]} / 使用${used[0] ?? "-"})`}。`;
+    const el = $("boxReadout");
+    if (el) el.textContent = msg;
+    return msg;
+  } catch (e){ return ""; }
+}
 
 let lastResult = null;
 function showResults(j){
   lastResult = j;
   stageMode = "result";
   const stage = $("stage");
-  const layout = (j.layouts && j.layouts[0]) || null;
-  const wraps = [], imgs = [], ovs = [];
+  const wraps = [], layers = [];
   j.pages.forEach((p, i) => {
     const wrap = document.createElement("div"); wrap.className = "page-wrap";
     const bar = document.createElement("div"); bar.className = "page-bar";
     bar.textContent = `第 ${i+1} 页（已誊写）`;
     const a = document.createElement("a"); a.textContent = "下载PNG";
-    a.onclick = () => { const u = "data:image/png;base64," + p.png;
-      const link = document.createElement("a"); link.href = u;
-      link.download = `handwrite_p${i+1}.png`; link.click(); };
+    a.onclick = () => {
+      if (j.job) askDownload("png", i + 1, j.job);
+      else { const link = document.createElement("a"); link.href = "data:image/png;base64," + p.png; link.download = `handwrite_p${i+1}.png`; link.click(); }
+    };
     bar.appendChild(a);
-    const img = new Image();
-    const ov = document.createElement("canvas"); ov.className = "ov";
-    enableRulerDrag(ov);
-    wrap.appendChild(bar); wrap.appendChild(img); wrap.appendChild(ov);
-    wraps.push(wrap); imgs.push(img); ovs.push(ov);
+    const L = makePageLayer();
+    L.ov.style.cursor = "default";
+    wrap.appendChild(bar); wrap.appendChild(L.inner);
+    wraps.push(wrap); layers.push(L);
   });
-  // 全部解码完成后再整组替换舞台: 无空白帧; 标尺随后统一绘制
-  let pending = imgs.length;
+  // 全部解码完成后再整组替换舞台: 无空白帧
+  let pending = layers.length;
   const finish = () => {
     stage.replaceChildren(...wraps);
-    imgs.forEach((img, i) => { ovs[i].width = img.naturalWidth; ovs[i].height = img.naturalHeight; });
-    // 标尺红线已由服务端烙进结果图(与文字同像素矩阵), 结果页不再叠画布
+    // 结果页预览图是 720px 缩略图, 但标尺几何是稿纸原图像素坐标 → 叠加层 viewBox 用原图尺寸(同比例), 不能用缩略图尺寸
+    layers.forEach(L => { L.ov._W = upPaper.w; L.ov._H = upPaper.h; });
+    redrawFit();
   };
-  if (!imgs.length){ finish(); return; }
-  imgs.forEach(img => { img.onload = () => { if (--pending === 0) finish(); }; });
-  j.pages.forEach((p, i) => { imgs[i].src = "data:image/jpeg;base64," + p.preview; });
-  window._pdfB64 = j.pdf;
+  if (!layers.length){ finish(); return; }
+  layers.forEach(L => { L.img.onload = () => { if (--pending === 0) finish(); }; });
+  j.pages.forEach((p, i) => { layers[i].img.src = "data:image/jpeg;base64," + p.preview; });
+  window._pdfB64 = j.pdf || null;
+  window._pdfJob = j.job || null;
 }
 
-$("pdfBtn").addEventListener("click", () => {
-  if (!window._pdfB64) return;
-  const u = "data:application/pdf;base64," + window._pdfB64;
-  const a = document.createElement("a"); a.href = u;
-  a.download = "handwrite.pdf"; a.click();
-});
 
-// ---------- 上传稿纸 ----------
-$("paperKind").addEventListener("change", () => {
-  const k = $("paperKind").value;
-  $("genOpts").style.display = k === "upload" ? "none" : "block";
-  $("upOpts").style.display = k === "upload" ? "block" : "none";
-  $("rulerRow").style.display = k === "upload" ? "block" : "none";
-  $("rulerToggle").checked = (k === "upload");   // 生成稿纸的格线即真实位置, 无需标尺
-  scheduleRender();
+let _dl = null;   // {kind: "png"|"pdf", page, job}
+function askDownload(kind, page, job){
+  _dl = {kind, page, job};
+  $("dlTitle").textContent = kind === "pdf" ? "下载 PDF（全部页）" : `下载 PNG（第 ${page} 页）`;
+  $("dlRot").value = "0";
+  $("dlModal").classList.add("open");
+}
+function closeDl(){ $("dlModal").classList.remove("open"); _dl = null; }
+$("dlClose").addEventListener("click", closeDl);
+$("dlCancel").addEventListener("click", closeDl);
+$("dlModal").addEventListener("click", e => { if (e.target === e.currentTarget) closeDl(); });
+$("dlOk").addEventListener("click", () => {
+  if (!_dl) return;
+  const rot = encodeURIComponent($("dlRot").value || "0");
+  const link = document.createElement("a");
+  if (_dl.kind === "pdf"){ link.href = `/api/job/${_dl.job}/pdf?rot=${rot}`; link.download = "handwrite.pdf"; }
+  else { link.href = `/api/job/${_dl.job}/png?page=${_dl.page}&rot=${rot}`; link.download = `handwrite_p${_dl.page}.png`; }
+  closeDl();
+  link.click();
 });
+$("pdfBtn").addEventListener("click", () => {
+  if (window._pdfJob) askDownload("pdf", 1, window._pdfJob);
+  else if (window._pdfB64) { const u = "data:application/pdf;base64," + window._pdfB64;
+    const a = document.createElement("a"); a.href = u; a.download = "handwrite.pdf"; a.click(); }
+});
+$("paperKind").addEventListener("change", () => {
+  applyPaperKindUI();
+  if ($("paperKind").value === "upload"){
+    if (upPaper && upPaper.upload) rebuildUploadPreview();
+    else {
+      stageMode = "preview";
+      const ph = document.createElement("div");
+      ph.style.cssText = "color:#aaa;margin-top:40px;";
+      ph.textContent = "选择稿纸文件后，这里显示稿纸与落笔标尺";
+      $("stage").replaceChildren(ph);
+      upPaper = null; upGrid = null; upLined = null;
+    }
+  } else {
+    genPaperSoon();
+  }
+});
+applyPaperKindUI();
+
+// 生成稿纸: 后端按参数画纸 → 前端按版面参数直接建拟合态(无需识别) → 与上传稿纸同一条落笔链路
+async function genPaper(){
+  if (!backendOK || !depsOK) return;
+  const k = $("paperKind").value;
+  if (k === "upload") return;
+  $("status").textContent = "正在生成稿纸…";
+  const fd = new FormData();
+  fd.append("params", JSON.stringify({
+    kind: k, cols: +$("cols").value || 20,
+    rows: k === "lined" ? 0 : (+$("rows").value || 0),     // 横线按行距铺满, 行数随行距自动得出
+    cellMM: +$("cellMM").value || 8.5, pitchMM: +$("pitchMM").value || 9,
+    lineColor: $("lineColor").value, dpi: +$("dpi").value,
+  }));
+  try {
+    const r = await fetch("/api/paper_gen", {method: "POST", body: fd});
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || "稿纸生成失败");
+    const img = new Image();
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = () => rej(new Error("稿纸图加载失败"));
+      img.src = j.url + "?t=" + Date.now();
+    });
+    upPaper = {path: j.path, url: j.url, img, w: j.w, h: j.h};
+    const L = j.layout;
+    if (L.kind === "grid"){
+      const rowYs = [], colXs = [];
+      for (let i = 0; i < L.rows; i++) rowYs.push(L.y0 + (i + 1) * L.cell);
+      for (let c = 0; c < L.cols; c++) colXs.push(L.x0 + c * L.cell);
+      upGrid = {rowYs, colXs, rowYs0: rowYs.slice(), colXs0: colXs.slice(),
+                pitchY: L.cell, pitchX: L.cell, cellH: L.cell,
+                box: {x0: L.x0, y0: L.y0, x1: L.x0 + L.cols * L.cell, y1: L.y0 + L.rows * L.cell}};
+      $("d_kind").value = "grid"; $("rows").value = L.rows; $("d_cpr").value = L.cols;
+      $("rows").readOnly = false; $("rows").style.background = "";
+      $("status").textContent = `✓ 稿纸已更新：${L.cols} 列 × ${L.rows} 行。改参数只更新纸图与标尺，点「生成誊写」落笔。`;
+    } else {
+      const ry = L.rowYs, p = L.pitch || (ry[1] - ry[0]);
+      upLined = {box: {x0: L.x0, y0: ry[0] - p, x1: L.x1, y1: ry[ry.length - 1]}, pitchY: p};
+      $("d_kind").value = "lined"; $("rows").value = ry.length;
+      $("rows").readOnly = true; $("rows").style.background = "#f3f2ec";
+      $("d_cpr").value = Math.max(4, Math.round((L.x1 - L.x0) / (p * 0.7)));
+      $("status").textContent = `✓ 稿纸已更新：${ry.length} 行，行距 ${p}px。改参数只更新纸图与标尺，点「生成誊写」落笔。`;
+    }
+    rebuildUploadPreview();
+  } catch(e){ $("status").textContent = "✗ " + e.message; }
+}
+
 $("paperFile").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
-  paperFile = f;
-  $("status").textContent = "正在上传并识别稿纸…";
-  setLoading(true, "正在识别稿纸…");
+  const f = e.target.files[0];
+  if (!f) return;
+  // 原样上传、原样预览、原样落笔: 不做裁边/转正/重编码——用户传什么样就展示什么样。
+  // PDF 仅经 sips 栅格化第 1 页(浏览器无法直接显示 PDF 页, 唯一不可避免的转换)。
+  $("status").textContent = "正在上传稿纸…";
+  setLoading(true, "正在上传稿纸…");
   try {
     const fd = new FormData();
     fd.append("paper", f, f.name);
-    fd.append("paperWmm", $("paperWmm").value || "210");
     fd.append("dpi", $("dpi").value || "200");
-    const r = await fetch("/api/upload_paper", {method: "POST", body: fd});
+    const r = await fetch("/api/paper", {method: "POST", body: fd});
     const j = await r.json();
-    if (!j.ok) throw new Error(j.error || "识别失败");
-    applyUploadDetect(j);
-    uploadedPath = j.path;                     // 渲染/标尺统一用这张去斜稿纸
-    // 用服务端返回的稿纸图 + 红色标尺(按识别参数) 预览
-    stageMode = "preview";
-    const layout = uploadLayoutFromFields();
-    const cpr = layout.cpr || charsPerRow();
-    const stage = $("stage"); stage.innerHTML = "";
-    const wrap = document.createElement("div"); wrap.className = "page-wrap";
-    const bar = document.createElement("div"); bar.className = "page-bar";
-    bar.textContent = "📄 上传的稿纸预览（红=落笔标尺）——核对后填正文点「生成誊写」";
-    const img = new Image(); img.src = j.url;
-    const ov = document.createElement("canvas"); ov.className = "ov";
-    enableRulerDrag(ov);
-    img.onload = () => { ov.width = img.naturalWidth; ov.height = img.naturalHeight;
-      if ($("rulerToggle").checked) drawRuler(ov, layout, 1); };
-    wrap.appendChild(bar); wrap.appendChild(img); wrap.appendChild(ov);
-    stage.appendChild(wrap);
-    $("status").textContent =
-      `✓ 已识别：${j.kind === "grid" ? "方格" : "横线"} ${j.rows} 行，每行约 ${cpr} 字（可写 ${j.rows * cpr} 字）。拖动标尺手柄拟合稿纸后点「生成誊写」。`;
+    if (!j.ok) throw new Error(j.error || "上传失败");
+    const img = new Image();
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = () => rej(new Error("图片加载失败"));
+      img.src = j.url;
+    });
+    upPaper = {path: j.path, url: j.url, img, w: j.w, h: j.h, upload: true};
+    runDetect();
   } catch(err){ $("status").textContent = "✗ " + err.message; }
   setLoading(false);
 });
-// ---------- 上传稿纸布局（框式标尺: 拖框内移动, 拖角/边改范围） ----------
-let upWpx = 0, upHpx = 0;          // 上传稿纸的原始像素尺寸
-let upBox = null;                  // 标尺框 {x0,y0,x1,y1} 画布px
-let upPitchY = 0, upPitchX = 0;    // 检测锁定的行距/列距(px): 行数/列数联动时只伸缩框, 不重算
-let upSnapLinesY = [], upSnapLinesX = [];  // 检测到的真实线位: 松手贴线目标, 保证拖完必然压线
 
-function snapToLines(v, lines, tol){
-  let best = v, bd = tol;
-  for (const L of lines){ const d = Math.abs(L - v); if (d <= bd){ bd = d; best = L; } }
-  return best;
-}
-function snapMove(v0, delta, pitch){
-  if (!pitch || pitch < 8) return v0 + delta;
-  return v0 + Math.round(delta / pitch) * pitch;
-}
+$("detectBtn").addEventListener("click", () => runDetect());
 
-function charsPerRow(){
-  return Math.min(200, Math.max(4, +$("d_cpr").value || 20));
-}
-
-function applyUploadDetect(j){
-  $("d_kind").value = j.kind;
-  $("d_rows").value = j.rows;
-  $("d_pitchV").value = j.pitchV_mm;
-  $("d_pitchH").value = j.pitchH_mm || "";
-  $("d_left").value = j.left_px;
-  $("d_top").value = j.top_px;
-  upWpx = j.w_px; upHpx = j.h_px;
-  const pxmm = upWpx / (+$("paperWmm").value || 210);
-  const ys = Array.isArray(j.row_ys_px) ? j.row_ys_px.slice() : [];
-  const xs = Array.isArray(j.col_xs_px) ? j.col_xs_px.slice() : [];
-  const grid = j.kind === "grid";
-  const med = a => { if (!a || a.length < 2) return 0; const d = a.slice(1).map((v, i) => v - a[i]).sort((p, q) => p - q); return d[Math.floor(d.length / 2)]; };
-  // 简化模型: 网格=一张均匀大格子。ys = 书写线(实线格底), xs = 列左缘。
-  // 拟合面只有 左/右/下: 框底=最后一条书写线, 框左/右=数据格左右缘;
-  // 框顶 = 底边-行数×行距(推导, 不是拟合面)。
-  let y0v, y1v;
-  if (ys.length >= 2){
-    const pitchY = med(ys) || Math.max(20, ys[ys.length - 1] - ys[0]);
-    y1v = ys[ys.length - 1];
-    y0v = grid ? Math.round(ys[0] - pitchY) : ys[0];
-  } else {
-    y0v = Math.round(upHpx * 0.08);
-    y1v = Math.round(upHpx * 0.9);
-  }
-  let x0v, x1v;
-  if (grid && xs.length >= 2){
-    x0v = xs[0];
-    const step = (xs[xs.length - 1] - xs[0]) / (xs.length - 1);
-    x1v = Math.round(xs[xs.length - 1] + step);        // 右边=末列右缘
-  } else {
-    x0v = j.left_px;
-    x1v = j.pitchH_mm ? Math.round(x0v + j.pitchH_mm * pxmm) : Math.round(upWpx * 0.94);
-  }
-  upBox = {x0: x0v, y0: y0v, x1: Math.max(x0v + 40, x1v), y1: Math.max(y0v + 40, y1v)};
-  upPitchY = med(ys) || 0;
-  upPitchX = grid && xs.length >= 2 ? med(xs) : 0;
-  upSnapLinesY = ys.slice();                                   // 拖拽吸附: 真实书写线
-  upSnapLinesX = grid && xs.length >= 2 ? xs.concat([x1v]) : [];  // 列左缘 + 右缘
-  // 行内字数默认值: 方格=识别列数; 横线=横线宽÷(行距×0.8) 估算
-  const cprEst = grid
-    ? Math.min(60, Math.max(4, j.cols || 20))
-    : Math.min(60, Math.max(8, Math.round((j.pitchH_mm || 150) /
-        Math.max(4, (j.pitchV_mm || 9) * 0.8))));
-  $("d_cpr").value = cprEst;
-  $("d_cols").value = cprEst;
-}
-
-function uploadLayoutFromFields(){
-  const pxmm = upWpx / (+$("paperWmm").value || 210);
-  const rows = Math.max(1, +$("d_rows").value || 10);
-  const cpr = charsPerRow();
-  $("d_cols").value = cpr;                     // 派生列数/每行字数（隐藏字段）
-  const grid = $("d_kind").value === "grid";
-  const box = upBox || {x0: Math.round(upWpx * .1), y0: Math.round(upHpx * .08),
-                        x1: Math.round(upWpx * .94), y1: Math.round(upHpx * .9)};
-  let rowYs, colXs = null;
-  if (grid){
-    // 方格(均匀大格子): 框底=最后一行书写线, 行线=框顶+(i+1)×行距, 字底贴线
-    const pitchV = (box.y1 - box.y0) / Math.max(1, rows);
-    rowYs = Array.from({length: rows}, (_, i) => box.y0 + (i + 1) * pitchV);
-    const pitchH = (box.x1 - box.x0) / Math.max(1, cpr);
-    colXs = Array.from({length: cpr}, (_, j) => Math.round(box.x0 + j * pitchH));
-    $("d_pitchV").value = (pitchV / pxmm).toFixed(2);
-    $("d_pitchH").value = (pitchH / pxmm).toFixed(2);
-    $("d_left").value = Math.round(box.x0);
-    $("d_top").value = Math.round(box.y0);
-    return {kind: "grid", rowYs, colXs, pitchV, pitchH, left: box.x0, top: box.y0,
-            box, W: upWpx, H: upHpx};
-  }
-  // 横线: 框顶=第一条书写线, 框底=末条, 均分(行数-1格), 文字底贴每条线
-  const pitch = (box.y1 - box.y0) / Math.max(1, rows - 1);
-  rowYs = Array.from({length: rows}, (_, i) => box.y0 + i * pitch);
-  $("d_left").value = Math.round(box.x0);
-  $("d_top").value = Math.round(box.y0);
-  $("d_pitchV").value = ((box.y1 - box.y0) / Math.max(1, rows - 1) / pxmm).toFixed(2);
-  $("d_pitchH").value = ((box.x1 - box.x0) / pxmm).toFixed(2);   // 横线宽
-  return {kind: "lined", rowYs, left: box.x0, x0: box.x0, x1: box.x1, cpr, box,
-          W: upWpx, H: upHpx};
-}
-
-function redrawRulerFromFields(){
-  if (stageMode !== "preview") return;   // 结果态: 标尺已烙进结果图, 叠画布会造成红线/文字错位
-  if ($("paperKind").value !== "upload" || !uploadedPath) return;
-  const layout = uploadLayoutFromFields();
-  document.querySelectorAll(".page-wrap canvas.ov").forEach(ov => {
-    drawRuler(ov, layout, ov.width / (layout.W || ov.width));
-  });
-}
-
-$("d_kind").addEventListener("change", () => { redrawRulerFromFields(); scheduleRender(); });
-// 行数/行内字数是输入: 行距锁定, 框的范围随之推导(改行数=框纵向伸缩, 改字数=横向伸缩)
-["d_rows", "d_cpr"].forEach(id =>
-  $(id).addEventListener("input", () => {
-    if ($("paperKind").value === "upload" && uploadedPath && upBox){
-      // 行距用检测时锁定的值(upPitchY/X): 此时布局已按新行数重建, 现算行距会被自己污染越改越漂
-      const L0 = uploadLayoutFromFields();
-      const medI = a => { if (!a || a.length < 2) return 0; const d = a.slice(1).map((v, i) => v - a[i]).sort((p, q) => p - q); return d[Math.floor(d.length / 2)]; };
-      if (id === "d_rows"){
-        const n = Math.max(2, +$("d_rows").value || 2);
-        const pitch = (upPitchY > 10 ? upPitchY : medI(L0.rowYs)) ||
-                      (L0.box.y1 - L0.box.y0) / Math.max(1, L0.rowYs.length);
-        // 网格: 框=[首行格顶..末行书写线], 含 n 个行距; 横线: 框内 n-1 个行距
-        upBox.y1 = L0.box.y0 + ($("d_kind").value === "grid" ? n : n - 1) * pitch;
-      } else if ($("d_kind").value === "grid"){
-        const n = Math.max(2, +$("d_cpr").value || 2);
-        const pitch = (upPitchX > 10 ? upPitchX : medI(L0.colXs)) ||
-                      (L0.box.x1 - L0.box.x0) / Math.max(1, L0.colXs.length);
-        upBox.x1 = L0.box.x0 + n * pitch;
+// 纸型切换: 每种纸型用各自的拟合态, 互不沾; 首次切到没拟合过的纸型时借框播种一次
+$("d_kind").addEventListener("change", () => {
+  if ($("paperKind").value !== "upload" || !upPaper) return;
+  if (!activeFit()){
+    const other = activeKind() === "grid" ? upLined : upGrid;
+    if (other){
+      const b = {...other.box};
+      if (activeKind() === "grid"){
+        // 从横线框播种方格真实线数组(一次性, 之后各自独立)
+        const py = other.pitchY || 40;
+        const n = Math.max(1, Math.round((b.y1 - b.y0) / py));
+        const p = (b.y1 - b.y0) / n;
+        const rowYs = [];
+        for (let i = 0; i < n; i++) rowYs.push(b.y0 + (i + 1) * p);
+        const m = Math.max(1, Math.round((b.x1 - b.x0) / py));
+        const colXs = [];
+        for (let j = 0; j < m; j++) colXs.push(b.x0 + j * ((b.x1 - b.x0) / m));
+        upGrid = {rowYs, colXs, rowYs0: [...rowYs], colXs0: [...colXs],
+                  pitchY: py, pitchX: py, cellH: Math.round(py * 0.8), box: {...b}};
+        $("d_rows").value = n;
+        $("d_cpr").value = m;
+      } else {
+        upLined = {box: b, pitchY: other.pitchY};
+        const py = upLined.pitchY || 40;
+        $("d_rows").value = Math.max(2, Math.round((b.y1 - b.y0) / py));
+        $("d_cpr").value = Math.min(200, Math.max(4, Math.round((b.x1 - b.x0) / (py * 0.8))));
       }
     }
-    redrawRulerFromFields();
-    scheduleRender();
-  }));
-
-$("detectBtn").addEventListener("click", async () => {
-  if (!paperFile){ $("status").textContent = "请先上传稿纸文件"; return; }
-  $("detectBtn").disabled = true;
-  try {
-    const fd = new FormData();
-    fd.append("paper", paperFile, paperFile.name || "paper.png");
-    fd.append("paperWmm", $("paperWmm").value || "210");
-    fd.append("dpi", $("dpi").value || "200");
-    const r = await fetch("/api/upload_paper", {method: "POST", body: fd});
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || "识别失败");
-    applyUploadDetect(j);
-    redrawRulerFromFields();
-  } catch(err){ $("status").textContent = "✗ " + err.message; }
-  $("detectBtn").disabled = false;
-});
-
-// 参数变动 → 实时预览（仅预览态）
-// 参数/正文变动 → 自动重渲染（当前模式: 预览空稿纸 / 已誊写结果实时联动）
-let _rdTimer = 0;
-let _rdPending = false;
-function scheduleRender(delay = 550){
-  clearTimeout(_rdTimer);
-  _rdTimer = setTimeout(async () => {
-    if (_renderBusy){ _rdPending = true; return; }   // 渲染中: 挂起, 完成后补跑
-    await doApply(stageMode === "result" ? false : true, true);
-  }, delay);
-}
-["ink","seed","dpi","cols","rows","cellMM","pitchMM","lineColor",
- "d_rows","d_cpr",
- "weight","alphaMin","sizeScale","sizeVar","rotVar","driftVar","spaceVar","messy","corrRate"]
- .forEach(id => $(id).addEventListener("input", () => scheduleRender()));
-$("lineColor").addEventListener("change", () => scheduleRender());
-$("text").addEventListener("input", () => scheduleRender(800));
-$("rulerToggle").addEventListener("change", () => {
-  const ov = document.querySelector(".page-wrap canvas.ov");
-  const img = document.querySelector(".page-wrap img");
-  if (ov && img && lastLayout){
-    if ($("rulerToggle").checked){
-      if (paperParams().kind === "upload" && uploadedPath) redrawRulerFromFields();
-      else drawRuler(ov, lastLayout, ov.width / (lastLayout.W || ov.width));
-    } else ov.getContext("2d").clearRect(0, 0, ov.width, ov.height);
+  } else {
+    const g = fitGeometry();
+    $("d_rows").value = g.rows;
+    $("d_cpr").value = g.cpr;
   }
+  syncUploadUI();
 });
+
+// 行数/行内字数: 各纸型独立处理。
+// 方格: 在识别原始线数组上按目标数量均分重采样(n=识别数时精确还原真实线);
+// 横线: 框顶=首条书写线固定, 行数增减向下伸缩底边界, 字数只改密度
+function resampleEven(arr, n){
+  if (n === arr.length) return arr.slice();
+  const a = arr[0], b = arr[arr.length - 1];
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(a + (b - a) * (n === 1 ? 0 : i / (n - 1)));
+  return out;
+}
+$("d_rows").addEventListener("input", () => {
+  if ($("paperKind").value !== "upload") return;
+  if (activeKind() === "grid"){
+    const f = upGrid;
+    if (!f) return;
+    const n = Math.max(1, Math.round(+$("d_rows").value) || 1);
+    f.rowYs = resampleEven(f.rowYs0, n);
+    f.box = gridBox(f);
+  } else {
+    const f = upLined;
+    if (!f) return;
+    const b = f.box;
+    const n = Math.max(2, Math.round(+$("d_rows").value) || 2);
+    // 横线: 顶边锚定(首条书写线固定), 行数增减按锁定行距伸缩底边
+    const p = f.pitchY || (b.y1 - b.y0) / n;
+    f.box = {...b, y1: b.y0 + n * p};
+  }
+  syncUploadUI();
+});
+$("d_cpr").addEventListener("input", () => {
+  if ($("paperKind").value !== "upload") return;
+  if (activeKind() !== "grid") return;         // 横线的行内字数只改密度, 不动框
+  const f = upGrid;
+  if (!f) return;
+  const n = Math.max(1, Math.round(+$("d_cpr").value) || 1);
+  f.colXs = resampleEven(f.colXs0, n);
+  f.box = gridBox(f);
+  syncUploadUI();
+});
+
+// 参数变动 → 实时预览（仅生成稿纸; 上传稿纸预览纯前端, 落笔显式触发）
+// 稿纸参数: 只更新纸图与落笔标尺, 不触发誊写; 笔迹参数/正文: 只刷新实时文字预览
+let _gpTimer = 0;
+function genPaperSoon(){ clearTimeout(_gpTimer); _gpTimer = setTimeout(genPaper, 350); }
+["cols","rows","cellMM","pitchMM","lineColor","dpi"].forEach(id =>
+  $(id).addEventListener("input", () => { if ($("paperKind").value !== "upload") genPaperSoon(); }));
+$("lineColor").addEventListener("change", () => { if ($("paperKind").value !== "upload") genPaperSoon(); });
+["ink","seed","dpi","weight","alphaMin","sizeScale","sizeVar","rotVar","driftVar","spaceVar","messy","corrRate"]
+ .forEach(id => $(id).addEventListener("input", () => redrawFit()));
+$("text").addEventListener("input", () => redrawFit());
+$("rulerColor").addEventListener("change", redrawFit);
+$("textPrev").addEventListener("change", redrawFit);
+$("rulerToggle").addEventListener("change", redrawFit);
 
 // ---------- 数值字段步进器 ----------
 function addStepper(id, step, decimals){
@@ -1137,15 +1832,18 @@ function addStepper(id, step, decimals){
   plus.onclick = () => bump(step);
 }
 [["cols",1,0],["rows",1,0],["cellMM",0.5,1],["pitchMM",0.5,1],
- ["d_rows",1,0],["d_cpr",1,0]].forEach(([id, step, dec]) => addStepper(id, step, dec));
+ ["d_cpr",1,0]].forEach(([id, step, dec]) => addStepper(id, step, dec));
 
 // ---------- 默认例文 ----------
 $("text").value = "外婆的院子\n外婆家的院子不大，却装得下我整个童年。院子东边有一棵老枣树，西边搭着一架葡萄，墙角堆着几口腌菜的大缸，缸沿上常年晒着几个葫芦。每次放暑假，我一进院门，外婆就从厨房探出头来，笑着喊我的小名，手里的锅铲还在滴着油。\n春天，院子是湿的。一场夜雨过后，青砖缝里冒出细小的草芽，枣树的枝头鼓出一粒粒暗红的嫩苞。外婆蹲在葡萄架下松土，我蹲在旁边看，她便把一条蚯蚓拨到我手心里，说这是松土的功臣，不能踩。我攥着那软软的东西，既害怕又舍不得放下。\n夏天最热闹。枣树的叶子密密层层，把半个院子遮得凉丝丝的。外婆在树下摆一张小方桌，切好西瓜，摇着蒲扇给我讲故事。故事讲完一遍，我总要她再讲一遍，她也不恼，只是把结尾悄悄换掉，让我猜哪里和刚才不一样。傍晚，蝉声一阵接一阵，蜻蜓贴着葡萄架低低地飞，我在院子里追来追去，直到满头大汗被她拽去冲凉。\n夜晚的院子又是另一番模样。天一黑，外婆就搬出竹床，点上艾草驱蚊，教我认天上的星星。她认识的星星不多，翻来覆去只有北斗七星和牛郎织女，可她讲得认真，我听得也认真。偶尔有萤火虫飞进来，一闪一闪的，像是谁提着小灯笼在院子里走。\n秋天，枣子红了。外婆拿一根长竹竿，在树枝间轻轻一挑，枣子就噼里啪啦落下来，砸在我的头上、肩上，也落进她提前铺好的床单里。她挑出最大最圆的装进布袋，让我带回去分给同学，自己只留下那些被虫子咬过的。我说她总吃坏的，她笑说坏的甜，我半信半疑地尝了一口，果然比好的还甜几分。\n冬天的院子安静极了。雪落下来，把枣树、葡萄架和腌菜缸都盖得白白的。外婆在屋里生起炉子，炉上炖着一锅红薯粥，香气从窗缝里钻出去，在院子里久久不散。我趴在窗台上看雪，她坐在旁边纳鞋底，时不时抬头看我一眼，目光比炉火还要暖。\n后来我到城里读书，回外婆家的次数越来越少。院子还在，枣树还在，只是葡萄架旧了，腌菜缸也空了。外婆的背一点点弯下去，走路时手里多了一根拐杖。每次打电话，她总说家里一切都好，让我不要惦记，可我知道，她每天都在盼着我回去。\n今年暑假，我又站在了那扇熟悉的院门前。枣树的叶子还是那样密，葡萄架下的小方桌还在老地方。外婆从厨房里探出头来，像许多年前那样笑着喊我的小名。那一刻我忽然明白，院子从来没有变小，是外婆用她的一生，把它撑得那么大，大到装得下我所有的童年，也装得下她所有的牵挂。\n我想，等我长大了，也要有一个这样的院子，种一棵枣树，搭一架葡萄，然后在某个夏天的傍晚，坐在树下，把外婆讲过的故事，再讲给她听。";
 
+// ③ 参数: 默认折叠, 点标题展开/收起
+$("paramHead").addEventListener("click", () => $("paramSec").classList.toggle("open"));
+
 // ---------- 启动 ----------
-const BUILD = "2026-12-03.23";   // 结果态拖拽不再叠画红线(红线仅存在于拟合预览); 纯所见即所得
+const BUILD = "2026-12-03.67";   // 下载PNG/PDF时弹窗选角度(模拟拍照), 去掉面板里的独立角度选择
 (function(){ const st = $("buildStamp"); if (st) st.textContent = "构建 " + BUILD + " · 若不是最新版请 Cmd+Shift+R 刷新"; })();
-detectBackend().then(() => loadFonts()).then(() => previewSoon());
+detectBackend().then(() => loadFonts()).then(() => genPaperSoon());
 </script>
 </body>
 </html>

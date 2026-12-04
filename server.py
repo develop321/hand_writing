@@ -10,8 +10,12 @@ server.py — 手写作文誊写器 前后端服务
     GET  /api/fonts         字体列表（随包 / 系统扫描 / 用户）
     POST /api/import_font   导入 ttf/otf 到 fonts/user/
     GET  /api/gen_chart     生成字表 PDF
-    POST /api/upload_paper  上传稿纸图片/PDF → 自动识别纸型行列格宽
-    POST /api/render        誊写渲染 → PNG 预览 + PNG 全图 + PDF
+    POST /api/paper         上传稿纸图片/PDF → 存盘返回原图地址与尺寸（不做识别）
+    POST /api/paper_gen     生成稿纸(方格/横线) → 纸图 + 版面参数(文字走 /api/write)
+    POST /api/make_font    写字照片 → 生成字体(存 fonts/user/)
+    POST /api/delete_font  删除用户字体(fonts/user/)
+    GET  /api/job/<id>/png?page=N[&rot=deg] | /pdf   按需下载落笔结果
+    POST /api/write         上传稿纸落笔：前端识别拟合后的最终几何 + 文本 → 落笔输出
 
 启动方式: 双击项目里的「启动.command」（自动检测环境并安装必要依赖）。
 """
@@ -24,6 +28,8 @@ import struct
 import subprocess
 import sys
 import uuid
+
+import numpy as np
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +37,28 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8410
 PY = sys.executable
 UPLOAD_DIR = os.path.join(BASE, "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+# 落笔结果缓存: 生成接口只回预览, 整页 PNG/PDF 按需通过 /api/job/<id>/... 取
+from collections import OrderedDict
+import threading
+JOBS = OrderedDict()          # job_id -> {"pages": [RGB Image], "dpi": int, "ts": float}
+JOBS_MAX = 6
+_jobs_lock = threading.Lock()
+
+
+def job_store(pages, dpi):
+    import time
+    job = uuid.uuid4().hex[:10]
+    with _jobs_lock:
+        JOBS[job] = {"pages": pages, "dpi": dpi, "ts": time.time()}
+        while len(JOBS) > JOBS_MAX:
+            JOBS.popitem(last=False)
+    return job
+
+
+def job_get(job):
+    with _jobs_lock:
+        return JOBS.get(job)
 
 SYS_FONT_DIRS = [
     os.path.expanduser("~/Library/Fonts"),
@@ -53,6 +81,22 @@ def deps_check():
 
 
 def pdf_first_page_png(pdf_path, png_path, dpi=200):
+    """PDF 第 1 页 → PNG。优先 PyMuPDF 按 DPI 精确渲染(与阅读器显示一致:
+    遵循 CropBox/旋转、矢量抗锯齿), 不可用时退回 sips。"""
+    try:
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
+        doc = fitz.open(pdf_path)
+        page = doc[0]
+        pix = page.get_pixmap(dpi=int(dpi), alpha=False)
+        pix.save(png_path)
+        doc.close()
+        if os.path.exists(png_path):
+            return True
+    except Exception as e:
+        print(f"[pdf→png] PyMuPDF 失败, 退回 sips: {e}", flush=True)
     r = subprocess.run(["sips", "-s", "format", "png",
                         "-s", "dpiHeight", str(dpi), "-s", "dpiWidth", str(dpi),
                         pdf_path, "--out", png_path], capture_output=True,
@@ -223,17 +267,33 @@ def api_make_font(body, ctype):
             png = os.path.splitext(dst)[0] + ".png"
             pdf_first_page_png(dst, png, 200)
             os.remove(dst)
+    safe = re.sub(r"[^\w\u4e00-\u9fff.-]+", "_", label) or "我的手写体"
+    udir = os.path.join(BASE, "fonts", "user")        # 用户字体统一目录: 导入/生成都在这里
+    os.makedirs(udir, exist_ok=True)
+    ttf = os.path.join(udir, f"{safe}.ttf")
     code, out, err = run_python([os.path.join("pipeline", "make_font.py"),
-                                 ["--photos", pdir, "--label", label]],
+                                 ["--photos", pdir, "--label", safe, "--out",
+                                  os.path.relpath(ttf, BASE)]],
                                 timeout=900)
     log = (out + "\n" + err)[-1800:]
-    ttf = os.path.join(BASE, "fonts", f"{label}.ttf")
     m = re.search(r"覆盖 ([\d.]+%[^。\n]*)", out)
     return {"ok": os.path.exists(ttf), "label": label,
             "coverage": m.group(1) if m else "", "log": log}
 
 
 # ---------------- multipart 解析 ----------------
+# ---------------- 保底裁边: 深色背景上的稿纸照片/扫描件裁出白纸页 ----------------
+def _widest_run(mask):
+    idx = np.where(mask)[0]
+    if len(idx) == 0:
+        return 0, 0
+    splits = np.where(np.diff(idx) > 1)[0]
+    starts = np.concatenate(([idx[0]], idx[splits + 1]))
+    ends = np.concatenate((idx[splits], idx[-1:])) + 1
+    i = int(np.argmax(ends - starts))
+    return int(starts[i]), int(ends[i])
+
+
 def parse_multipart(body, ctype):
     m = re.search(r'boundary=(?:"([^"]+)"|([^;]+))', ctype)
     if not m:
@@ -295,6 +355,43 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 self._json({"error": str(e)}, 500)
             return
+        if path.startswith("/api/job/"):
+            try:
+                q = self.path.split("?", 1)[1] if "?" in self.path else ""   # do_GET 顶部已剥掉 query, 用原始路径
+                from urllib.parse import parse_qs, unquote
+                qd = parse_qs(q)
+                path0 = path.split("?", 1)[0]
+                m = re.match(r"/api/job/([0-9a-f]+)/(png|pdf)", path0)
+                if not m:
+                    raise RuntimeError("bad job url")
+                job = job_get(m.group(1))
+                if not job:
+                    raise RuntimeError("结果已过期，请重新生成")
+                sys.path.insert(0, BASE)
+                import render_core
+                from PIL import Image
+                rot = float((qd.get("rot") or ["0"])[0].replace("，", "."))
+                if m.group(2) == "pdf":
+                    pages = job["pages"]
+                    if abs(rot) > 0.01:
+                        pages = [p.rotate(-rot, resample=Image.BICUBIC, expand=True,
+                                          fillcolor=(236, 234, 226)) for p in pages]
+                    data = render_core.pages_to_pdf_bytes(pages, job["dpi"])
+                    self._send(200, "application/pdf", data, download="handwrite.pdf")
+                else:
+                    i = int((qd.get("page") or ["1"])[0]) - 1
+                    if i < 0 or i >= len(job["pages"]):
+                        raise RuntimeError("页码超出范围")
+                    page = job["pages"][i]
+                    if abs(rot) > 0.01:      # 模拟拍照: 整页旋转, 画幅外扩, 底色近桌面
+                        page = page.rotate(-rot, resample=Image.BICUBIC, expand=True,
+                                           fillcolor=(236, 234, 226))
+                    self._send(200, "image/png",
+                               render_core.page_png_bytes(page),
+                               download=f"handwrite_p{i + 1}.png")
+            except Exception as e:
+                self._json({"error": str(e)}, 500)
+            return
         if path == "/api/gen_chart":
             try:
                 data, _ = chart_pdf_bytes()
@@ -327,7 +424,7 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 self._json({"error": str(e)}, 500)
             return
-        if path == "/api/upload_paper":
+        if path == "/api/paper":
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 body = self.rfile.read(length)
@@ -340,73 +437,107 @@ class Handler(SimpleHTTPRequestHandler):
                 raw = os.path.join(UPLOAD_DIR, fid + ext)
                 with open(raw, "wb") as fo:
                     fo.write(f["data"])
+                # 原样保存, 不做任何裁边/转正/重编码(用户上传什么样, 预览/识别/落笔就是什么样)
                 if ext == ".pdf":
                     png = os.path.join(UPLOAD_DIR, fid + ".png")
                     dpi = int(float(fields.get("dpi", 200)))
                     if not pdf_first_page_png(raw, png, dpi):
-                        raise RuntimeError("PDF 转 PNG 失败（sips）")
-                    os.remove(raw)
-                    path_png = png
+                        raise RuntimeError("PDF 转 PNG 失败")
+                    keep = os.path.join(UPLOAD_DIR, fid + ".src.pdf")
+                    os.replace(raw, keep)              # 保留 PDF 原件备查
+                    final = png
                 else:
-                    path_png = raw
-                paper_w = float(fields.get("paperWmm", 210) or 210)
-                deskew = os.path.join(UPLOAD_DIR, fid + "_d.png")
-                sys.path.insert(0, BASE)
-                import render_core
-                det = render_core.detect_paper(path_png, paper_w, deskew_out=deskew)
-                path_png = deskew          # 渲染与预览统一使用去斜图, 保证标尺重合
+                    final = raw
+                from PIL import Image
+                with Image.open(final) as im:
+                    w, h = im.size
                 self._json({"ok": True,
-                            "url": "/uploads/" + os.path.basename(path_png),
-                            "path": path_png, **det})
+                            "url": "/uploads/" + os.path.basename(final),
+                            "path": final, "w": w, "h": h,
+                            "src_name": f["filename"], "src_bytes": len(f["data"])})
             except Exception as e:
                 import traceback
                 traceback.print_exc()
-                self._json({"error": str(e), "trace": traceback.format_exc()[-500:]}, 500)
+                self._json({"error": str(e)}, 500)
             return
-        if path == "/api/render":
+        if path == "/api/write":
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 body = self.rfile.read(length)
-                fields, files = parse_multipart(body, self.headers.get("Content-Type", ""))
+                fields, _files = parse_multipart(body, self.headers.get("Content-Type", ""))
                 params = json.loads(fields.get("params", "{}"))
-                preview_only = fields.get("preview") == "1"
-                if files:
-                    f = files[0]
-                    fid = uuid.uuid4().hex[:10]
-                    ext = os.path.splitext(f["filename"])[1].lower() or ".png"
-                    saved = os.path.join(UPLOAD_DIR, fid + ext)
-                    with open(saved, "wb") as fo:
-                        fo.write(f["data"])
-                    if ext == ".pdf":
-                        png = os.path.join(UPLOAD_DIR, fid + ".png")
-                        pdf_first_page_png(saved, png, int(params.get("dpi", 200)))
-                        saved = png
-                    params.setdefault("paper", {})["upload_path"] = saved
                 sys.path.insert(0, BASE)
-                import render_core
-                result = render_core.render(params)
-                pages = result["pages"]
-                dpi = int(params.get("dpi", 200))
-                resp = {"ok": True, "status": result["status"], "n": len(pages),
-                        "layouts": result["layouts"],
-                        "pages": [{"preview": render_core.preview_b64(p)} for p in pages]}
-                if not preview_only:             # 预览跳过整页PNG与PDF编码
-                    pdf = render_core.pages_to_pdf_bytes(pages, dpi)
-                    for i, p in enumerate(pages):
-                        resp["pages"][i]["png"] = base64.b64encode(
-                            render_core.page_png_bytes(p)).decode()
-                    resp["pdf"] = base64.b64encode(pdf).decode()
-                self._json(resp)
+                import write_core
+                result = write_core.write(params)      # {pages: [RGB Image], layouts}
+                job = job_store(result["pages"], int(params.get("dpi", 200)))
+                self._json({"ok": True, "status": "ok", "n": len(result["pages"]),
+                            "layouts": result["layouts"],
+                            "paper_size": [result["pages"][0].width, result["pages"][0].height],
+                            "job": job,
+                            "pages": write_core.encode_previews(result)})
             except Exception as e:
                 import traceback
                 traceback.print_exc()
+                self._json({"error": str(e), "trace": traceback.format_exc()[-600:]}, 500)
+            return
+        if path == "/api/make_font":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(length)
+                self._json(api_make_font(body, self.headers.get("Content-Type", "")))
+            except Exception as e:
+                self._json({"error": str(e)}, 500)
+            return
+        if path == "/api/delete_font":
+            # 只允许删除用户字体(fonts/user/); 随包/系统字体不可删
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(length)
+                fields, _files = parse_multipart(body, self.headers.get("Content-Type", "")) \
+                    if "multipart" in (self.headers.get("Content-Type") or "") else ({}, [])
+                data = fields.get("file") or body.decode("utf-8", "ignore")
                 try:
-                    up = (params.get("paper") or {}).get("upload_path", "<missing>")
-                    exists = os.path.exists(up) if isinstance(up, str) and up else False
-                    print(f"[render失败] upload_path={up!r} exists={exists} "
-                          f"d_kind={(params.get('paper') or {}).get('d_kind')!r}", flush=True)
+                    req = json.loads(data) if data.strip().startswith("{") else {"file": data.strip()}
                 except Exception:
-                    pass
+                    req = {"file": data.strip()}
+                name = os.path.basename(str(req.get("file", "")))
+                udir = os.path.join(BASE, "fonts", "user")
+                target = os.path.join(udir, name)
+                if not name.lower().endswith((".ttf", ".otf")) or not os.path.isfile(target):
+                    raise RuntimeError("只能删除 fonts/user/ 下的用户字体")
+                os.remove(target)
+                self._json({"ok": True, "deleted": name})
+            except Exception as e:
+                self._json({"error": str(e)}, 500)
+            return
+        if path == "/api/paper_gen":
+            # 生成稿纸(方格/横线) → 只输出纸图 + 版面参数; 文字一律走 /api/write 的几何落笔
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(length)
+                fields, _files = parse_multipart(body, self.headers.get("Content-Type", ""))
+                p = json.loads(fields.get("params", "{}"))
+                sys.path.insert(0, BASE)
+                import render_core
+                dpi = int(p.get("dpi", 200))
+                color = render_core.LINE_COLORS.get(p.get("lineColor", "green"),
+                                                    render_core.LINE_COLORS["green"])
+                if p.get("kind") == "lined":
+                    rows = int(p.get("rows", 0) or 0) or None
+                    page, layout = render_core.draw_lined_paper(dpi, float(p.get("pitchMM", 9)),
+                                                                color, rows=rows)
+                else:
+                    page, layout = render_core.draw_grid_paper(dpi, int(p.get("cols", 20)),
+                                                               int(p.get("rows", 20)),
+                                                               float(p.get("cellMM", 8.5)), color)
+                fid = uuid.uuid4().hex[:10]
+                out = os.path.join(UPLOAD_DIR, fid + ".png")
+                page.save(out)
+                self._json({"ok": True, "url": "/uploads/" + fid + ".png", "path": out,
+                            "w": page.width, "h": page.height, "layout": layout})
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
                 self._json({"error": str(e), "trace": traceback.format_exc()[-600:]}, 500)
             return
         self._send(404, "text/plain", b"not found")
